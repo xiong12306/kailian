@@ -38,19 +38,22 @@ describe("targetsFor", () => {
   it("uses the start weight and leaves kcal alone when nothing is logged", () => {
     const r = targetsFor(profile, [], "2026-12-08");
     expect(r.targets).toEqual(targets(profile, 80, 2026));
-    expect(r.reason).toBe("体重记录还不够两周，热量先不调");
+    expect(r.reason).toBe("体重记录还不够，最近两周每周至少称 3 次才调热量");
   });
 
   it("uses the 7-day average weight", () => {
     const logs = [log("2026-12-02", 79), log("2026-12-05", 78), log("2026-12-08", 77), log("2026-11-20", 90)];
     const r = targetsFor(profile, logs, "2026-12-08");
     expect(r.targets.proteinG).toBe(targets(profile, 78, 2026).proteinG);
-    expect(r.reason).toBe("体重记录还不够两周，热量先不调");
+    expect(r.reason).toBe("体重记录还不够，最近两周每周至少称 3 次才调热量");
   });
 
   it("adjusts kcal by the change between this week's and last week's averages and moves carbs with it", () => {
     // Last week avg 80, this week avg 79.9: -0.125%, slower than planned, so 100 kcal less.
-    const logs = [log("2026-11-26", 80), log("2026-11-30", 80), log("2026-12-03", 79.9), log("2026-12-07", 79.9)];
+    const logs = [
+      log("2026-11-26", 80), log("2026-11-28", 80), log("2026-11-30", 80),
+      log("2026-12-03", 79.9), log("2026-12-05", 79.9), log("2026-12-07", 79.9),
+    ];
     const r = targetsFor(profile, logs, "2026-12-08");
     const base = targets(profile, 79.9, 2026);
     const expected = adjustKcal(base.kcal, "cut", 79.9 - 80, 79.9);
@@ -60,6 +63,22 @@ describe("targetsFor", () => {
     expect(r.targets.carbG).toBe(base.carbG - 25);
     expect(r.targets.proteinG).toBe(base.proteinG);
     expect(r.targets.fatG).toBe(base.fatG);
+  });
+
+  it("does not adjust on a week with fewer than three weigh-ins", () => {
+    // One heavy weigh-in last week would read as a big loss; it is not enough to act on.
+    const logs = [log("2026-11-28", 82), log("2026-12-03", 80), log("2026-12-05", 80), log("2026-12-07", 80)];
+    const r = targetsFor(profile, logs, "2026-12-08");
+    expect(r.targets).toEqual(targets(profile, 80, 2026));
+    expect(r.reason).toBe("体重记录还不够，最近两周每周至少称 3 次才调热量");
+  });
+
+  it("throws instead of showing negative carbs after the adjustment", () => {
+    // 50 kg, 150 cm, 90 years old, no training: 810 kcal with 13 g carbs; a slow cut takes 100 kcal off.
+    const small: Profile = { ...profile, sex: "female", heightCm: 150, birthYear: 1936, startWeightKg: 50, trainDays: [], sports: [] };
+    expect(targets(small, 50, 2026).carbG).toBe(13);
+    const flat = ["2026-11-26", "2026-11-28", "2026-11-30", "2026-12-03", "2026-12-05", "2026-12-07"].map((d) => log(d, 50));
+    expect(() => targetsFor(small, flat, "2026-12-08")).toThrow("减掉 100 千卡后碳水不够分");
   });
 
   it("takes the year from the day", () => {

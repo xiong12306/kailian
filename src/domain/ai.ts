@@ -52,6 +52,9 @@ const MEAL_SYSTEM = [
   "name 用简短的中文写出吃的是什么，数字是照片里全部食物的估计值，单位分别是千卡和克。",
 ].join("\n");
 
+const MAX_KCAL = 5000;
+const MAX_GRAMS = 500;
+
 export async function estimateMeal(settings: Settings, imageDataUrl: string): Promise<Omit<Meal, "id" | "date" | "at" | "source">> {
   const content = await chat(settings, [
     { role: "system", content: MEAL_SYSTEM },
@@ -70,7 +73,10 @@ export async function estimateMeal(settings: Settings, imageDataUrl: string): Pr
   const num = (key: "kcal" | "proteinG" | "carbG" | "fatG"): number => {
     const v = o[key];
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`AI 返回的 ${key} 无效：${content}`);
-    return key === "kcal" ? Math.round(v) : Math.round(v * 10) / 10;
+    const rounded = key === "kcal" ? Math.round(v) : Math.round(v * 10) / 10;
+    // Same limits as the meal form (MacroForm), so an estimate can always be edited there.
+    if (rounded > (key === "kcal" ? MAX_KCAL : MAX_GRAMS)) throw new Error(`AI 返回的 ${key} 超出范围：${content}`);
+    return rounded;
   };
   return { name: o.name.trim(), kcal: num("kcal"), proteinG: num("proteinG"), carbG: num("carbG"), fatG: num("fatG") };
 }

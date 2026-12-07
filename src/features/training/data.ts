@@ -1,5 +1,5 @@
 import { db } from "../../db";
-import { fromDay, weekdayOf, WEEKDAY_NAMES } from "../../domain/dates";
+import { fromDay, toDay, weekdayOf, WEEKDAY_NAMES } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
 import { planItemFor } from "../../domain/plan";
 import { e1rm, nextTarget } from "../../domain/progression";
@@ -163,11 +163,13 @@ export function summarizeWorkout(workout: Workout, sets: SetLog[], previous: Map
 
 // ---- database ----
 
-/** Today's (or that day's) unfinished workout, if any. A day holds at most one. */
-export async function openWorkoutOn(date: Day): Promise<Workout | undefined> {
-  const open = await db.workouts.where("date").equals(date).filter((w) => w.finishedAt === undefined).toArray();
-  if (open.length > 1) throw new Error(`${date} 有 ${open.length} 次没结束的训练`);
-  return open[0];
+/**
+ * The most recently started unfinished workout of any day, if any. One left open from an earlier day
+ * has to be continued or finished before a new one starts.
+ */
+export async function latestOpenWorkout(): Promise<Workout | undefined> {
+  const open = await db.workouts.filter((w) => w.finishedAt === undefined).toArray();
+  return open.reduce<Workout | undefined>((latest, w) => (latest === undefined || w.startedAt > latest.startedAt ? w : latest), undefined);
 }
 
 /**
@@ -191,12 +193,12 @@ export async function exerciseHistory(exerciseId: string, excludeWorkoutId?: num
 }
 
 /**
- * Starts the plan day's workout on `date`, or returns the unfinished workout of that day if there is one.
+ * Starts the plan day's workout on `date`, or returns the unfinished workout if there is one, whatever its day.
  * New workouts get every set prefilled from nextTarget.
  */
 export async function startWorkout(day: PlanDay, date: Day, now: number): Promise<{ id: number; resumed: boolean }> {
   return db.transaction("rw", db.workouts, db.sets, async () => {
-    const open = await openWorkoutOn(date);
+    const open = await latestOpenWorkout();
     if (open) {
       if (open.id === undefined) throw new Error("训练记录缺少 id");
       return { id: open.id, resumed: true };
@@ -264,9 +266,21 @@ export async function replaceExercise(workoutId: number, fromId: string, toId: s
   });
 }
 
+/**
+ * Marks a workout finished at `now`. A workout started on an earlier day was left open by mistake, so it ends
+ * at its last done set instead (its start when no set was done), keeping the duration real.
+ */
 export async function finishWorkout(workoutId: number, now: number): Promise<void> {
-  const updated = await db.workouts.update(workoutId, { finishedAt: now });
-  if (updated !== 1) throw new Error(`找不到训练 ${workoutId}`);
+  await db.transaction("rw", db.workouts, db.sets, async () => {
+    const workout = await db.workouts.get(workoutId);
+    if (!workout) throw new Error(`找不到训练 ${workoutId}`);
+    let finishedAt = now;
+    if (toDay(new Date(workout.startedAt)) !== toDay(new Date(now))) {
+      const done = await db.sets.where("workoutId").equals(workoutId).filter((s) => s.done === 1).toArray();
+      finishedAt = done.reduce((last, s) => Math.max(last, s.at), workout.startedAt);
+    }
+    await db.workouts.update(workoutId, { finishedAt });
+  });
 }
 
 /** Deletes a workout and all its sets. */

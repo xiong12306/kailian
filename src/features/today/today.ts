@@ -12,10 +12,15 @@ export function greeting(hour: number): string {
   return "晚上好";
 }
 
+/** "12月8日" */
+export function monthDay(day: Day): string {
+  const d = fromDay(day);
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
 /** "12月8日 周二" */
 export function dateLine(day: Day): string {
-  const d = fromDay(day);
-  return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAY_NAMES[weekdayOf(day)]}`;
+  return `${monthDay(day)} ${WEEKDAY_NAMES[weekdayOf(day)]}`;
 }
 
 // ---- what today is ----
@@ -45,7 +50,7 @@ export interface NextWorkout { day: Day; planDay: PlanDay }
 
 export type TodayState =
   | { kind: "no-plan" }
-  /** A workout of today is started and not finished. */
+  /** A workout is started and not finished, today or left open on an earlier day. */
   | { kind: "open"; workout: Workout }
   /** Today's workout is finished. */
   | { kind: "done"; workouts: Workout[]; next?: NextWorkout }
@@ -70,13 +75,14 @@ export function nextWorkout(plan: Plan, day: Day): NextWorkout | undefined {
   return undefined;
 }
 
-/** Decides today's situation the same way the training page does: an open workout first, then a finished one, then the plan. */
-export function todayState(input: { day: Day; plan: Plan | null; profile: Profile; todayWorkouts: Workout[] }): TodayState {
-  const { day, plan, profile, todayWorkouts } = input;
+/**
+ * Decides today's situation the same way the training page does: the unfinished workout first (whatever its day,
+ * from latestOpenWorkout), then a finished one of today, then the plan.
+ */
+export function todayState(input: { day: Day; plan: Plan | null; profile: Profile; todayWorkouts: Workout[]; open: Workout | undefined }): TodayState {
+  const { day, plan, profile, todayWorkouts, open } = input;
   if (todayWorkouts.some((w) => w.date !== day)) throw new Error(`todayWorkouts 里有不是 ${day} 的训练`);
-  const open = todayWorkouts.filter((w) => w.finishedAt === undefined);
-  if (open.length > 1) throw new Error(`${day} 有 ${open.length} 次没结束的训练`);
-  if (open[0]) return { kind: "open", workout: open[0] };
+  if (open) return { kind: "open", workout: open };
   if (plan === null) return { kind: "no-plan" };
   const next = nextWorkout(plan, day);
   const finished = todayWorkouts.filter((w) => w.finishedAt !== undefined);
@@ -101,6 +107,9 @@ export function statusLine(state: TodayState, day: Day): { title: string; sub?: 
     case "no-plan":
       return { title: "还没有训练计划", sub: "按你的资料生成一份，就知道每天练什么了" };
     case "open":
+      if (state.workout.date !== day) {
+        return { title: `${monthDay(state.workout.date)} 的 ${state.workout.name} 还没结束`, sub: "先把它练完或结束，再开始新的训练" };
+      }
       return { title: `今天的 ${state.workout.name} 还没练完`, sub: "接着上次的进度继续" };
     case "done":
       return { title: `今天练过 ${state.workouts.map((w) => w.name).join("、")} 了`, sub: nextLine(state.next, day) };

@@ -196,7 +196,7 @@ function DataSection() {
         <p className="mt-1 text-[13px] leading-relaxed text-soft">所有记录都只存在这台手机的浏览器里。换手机或清理浏览器前先导出一份。</p>
       </div>
       <List>
-        <Row title="导出数据" sub="保存成一个文件，包含照片" onClick={busy ? undefined : doExport} />
+        <Row title="导出数据" sub="保存成一个文件，包含照片，不含 AI 密钥" onClick={busy ? undefined : doExport} />
         <Row title="导入数据" sub="用导出的文件替换现在的数据" onClick={busy ? undefined : () => fileInput.current?.click()} />
         <Row title={<span className="text-bad">清空数据</span>} onClick={busy ? undefined : () => setConfirmWipe(true)} />
       </List>

@@ -1,10 +1,10 @@
 import { db, getProfile } from "../../db";
 import { chat } from "../../domain/ai";
-import { addDays, fromDay, toDay, weekdayOf } from "../../domain/dates";
-import { targets } from "../../domain/nutrition";
+import { addDays, toDay, weekdayOf } from "../../domain/dates";
 import { reviewFindings, reviewPrompt } from "../../domain/review";
-import { movingAverage, weekStats } from "../../domain/stats";
+import { weekStats } from "../../domain/stats";
 import type { Day, Plan, Profile, Review, Settings, Targets, WeekStats } from "../../domain/types";
+import { dailyTargets } from "../nutrition/data";
 
 const SOURCE_TABLES = [db.profile, db.plans, db.workouts, db.sets, db.activities, db.meals, db.bodyLogs];
 
@@ -18,12 +18,9 @@ async function requireProfile(): Promise<Profile> {
   return profile;
 }
 
-/** The day's targets for that week: computed from the 7-day average weight at the week's end, or the start weight without any log. */
-async function weekTargets(profile: Profile, weekStart: Day): Promise<Targets> {
-  const weekEnd = addDays(weekStart, 6);
-  const logs = await db.bodyLogs.where("date").between(addDays(weekEnd, -6), weekEnd, true, true).toArray();
-  const weight = movingAverage(logs, weekEnd) ?? profile.startWeightKg;
-  return targets(profile, weight, fromDay(weekStart).getFullYear());
+/** The daily targets of the week's last day, the same number the nutrition page showed that day. */
+async function weekTargets(weekStart: Day): Promise<Targets> {
+  return (await dailyTargets(addDays(weekStart, 6))).targets;
 }
 
 /**
@@ -56,7 +53,7 @@ export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" |
     // The week before is needed for the weight change.
     bodyLogs: await db.bodyLogs.where("date").between(addDays(weekStart, -7), weekEnd, true, true).toArray(),
   });
-  const findings = reviewFindings(stats, profile, await weekTargets(profile, weekStart));
+  const findings = reviewFindings(stats, profile, await weekTargets(weekStart));
   return { weekStart, stats, findings, createdAt: Date.now() };
 }
 
@@ -102,7 +99,7 @@ export async function adviseReview(settings: Settings, weekStart: Day): Promise<
   const review = await db.reviews.where("weekStart").equals(weekStart).first();
   if (!review) throw new Error(`${weekStart} 这一周还没有复盘`);
   const profile = await requireProfile();
-  const prompt = reviewPrompt(review.stats, review.findings, profile, await weekTargets(profile, weekStart));
+  const prompt = reviewPrompt(review.stats, review.findings, profile, await weekTargets(weekStart));
   const text = (await chat(settings, [{ role: "user", content: prompt }])).trim();
   if (!text) throw new Error("AI 返回了空的回答");
   const updated = await db.reviews.where("weekStart").equals(weekStart).modify({ aiText: text });

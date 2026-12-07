@@ -65,42 +65,48 @@ describe("greeting and date", () => {
 
 describe("todayState", () => {
   it("trains on a plan day and mentions a sport on the same day", () => {
-    const s = todayState({ day: "2026-12-10", plan, profile, todayWorkouts: [] });
+    const s = todayState({ day: "2026-12-10", plan, profile, todayWorkouts: [], open: undefined });
     expect(s).toMatchObject({ kind: "train", planDay: { id: "upper-b" }, sports: ["basketball"] });
     expect(statusLine(s, "2026-12-10")).toEqual({ title: "今天练上肢 B", sub: "2 个动作 · 另有篮球" });
   });
 
   it("continues an unfinished workout before anything else", () => {
-    const s = todayState({ day: "2026-12-12", plan: null, profile, todayWorkouts: [workout("2026-12-12", false)] });
+    const open = workout("2026-12-12", false);
+    const s = todayState({ day: "2026-12-12", plan: null, profile, todayWorkouts: [open], open });
     expect(s.kind).toBe("open");
     expect(statusLine(s, "2026-12-12").title).toBe("今天的 上肢 A 还没练完");
   });
 
+  it("points back to a workout left open on an earlier day, even after one was finished today", () => {
+    const open = workout("2026-12-08", false, 1);
+    const s = todayState({ day: "2026-12-10", plan, profile, todayWorkouts: [workout("2026-12-10", true, 2)], open });
+    expect(s).toMatchObject({ kind: "open", workout: { id: 1 } });
+    expect(statusLine(s, "2026-12-10")).toEqual({ title: "12月8日 的 上肢 A 还没结束", sub: "先把它练完或结束，再开始新的训练" });
+  });
+
   it("says today is done after a finished workout, with the next one", () => {
-    const s = todayState({ day: "2026-12-07", plan, profile, todayWorkouts: [workout("2026-12-07", true)] });
+    const s = todayState({ day: "2026-12-07", plan, profile, todayWorkouts: [workout("2026-12-07", true)], open: undefined });
     expect(s.kind).toBe("done");
     expect(statusLine(s, "2026-12-07")).toEqual({ title: "今天练过 上肢 A 了", sub: "下一次训练是明天的下肢 A" });
   });
 
   it("plays sport on a sport day without lifting", () => {
-    const s = todayState({ day: "2026-12-12", plan, profile, todayWorkouts: [] });
+    const s = todayState({ day: "2026-12-12", plan, profile, todayWorkouts: [], open: undefined });
     expect(s.kind).toBe("sport");
     expect(statusLine(s, "2026-12-12")).toEqual({ title: "今天打篮球，不安排力量", sub: "下一次训练是周一的上肢 A" });
   });
 
   it("rests on an empty day", () => {
-    const s = todayState({ day: "2026-12-09", plan, profile, todayWorkouts: [] });
+    const s = todayState({ day: "2026-12-09", plan, profile, todayWorkouts: [], open: undefined });
     expect(statusLine(s, "2026-12-09")).toEqual({ title: "今天休息", sub: "下一次训练是明天的上肢 B" });
   });
 
   it("asks for a plan when there is none", () => {
-    expect(todayState({ day: "2026-12-09", plan: null, profile, todayWorkouts: [] }).kind).toBe("no-plan");
+    expect(todayState({ day: "2026-12-09", plan: null, profile, todayWorkouts: [], open: undefined }).kind).toBe("no-plan");
   });
 
-  it("throws on two unfinished workouts or a workout of another day", () => {
-    const two = [workout("2026-12-09", false, 1), workout("2026-12-09", false, 2)];
-    expect(() => todayState({ day: "2026-12-09", plan, profile, todayWorkouts: two })).toThrow("没结束");
-    expect(() => todayState({ day: "2026-12-09", plan, profile, todayWorkouts: [workout("2026-12-08", true)] })).toThrow();
+  it("throws on a workout of another day among today's", () => {
+    expect(() => todayState({ day: "2026-12-09", plan, profile, todayWorkouts: [workout("2026-12-08", true)], open: undefined })).toThrow();
   });
 });
 
@@ -109,7 +115,7 @@ describe("nextWorkout", () => {
     const one: Plan = { ...plan, days: [day("full-a", "全身 A", 2)] };
     const next = nextWorkout(one, "2026-12-08");
     expect(next?.day).toBe("2026-12-15");
-    const s = todayState({ day: "2026-12-08", plan: one, profile, todayWorkouts: [workout("2026-12-08", true)] });
+    const s = todayState({ day: "2026-12-08", plan: one, profile, todayWorkouts: [workout("2026-12-08", true)], open: undefined });
     expect(statusLine(s, "2026-12-08").sub).toBe("下一次训练是下周二的全身 A");
   });
 });

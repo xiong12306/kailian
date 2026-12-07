@@ -91,4 +91,33 @@ describe("TodayPage", () => {
     expect(await screen.findByText("记今天的体重")).toBeInTheDocument();
     expect(screen.queryByText("上周复盘出来了")).toBeNull();
   });
+
+  it("sends the user back to a workout left open on an earlier day", async () => {
+    await saveProfile(profile);
+    await replaceActivePlan(buildPlan(profile, 0));
+    await putBodyLog({ date: "2026-12-08", weightKg: 75 });
+    const id = (await db.workouts.add({ date: "2026-12-06", name: "下肢 A", startedAt: new Date(2026, 11, 6, 19).getTime() })) as number;
+
+    renderAt(new Date(2026, 11, 8, 9, 30));
+    expect(await screen.findByText("12月6日 的 下肢 A 还没结束")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "继续这次训练" })).toHaveAttribute("href", `/training/workout/${id}`);
+    expect(screen.queryByRole("button", { name: "开始今天的训练" })).toBeNull();
+  });
+
+  it("shows a target error only in the calorie block and keeps the rest usable", async () => {
+    // 150 cm and 90 years old with no training: protein and fat do not fit the energy after a slow week.
+    const small: Profile = { ...profile, sex: "female", heightCm: 150, birthYear: 1936, startWeightKg: 50, trainDays: [1, 2, 4, 5], sports: [] };
+    await saveProfile({ ...small, trainDays: [] });
+    await replaceActivePlan(buildPlan(small, 0));
+    for (const date of ["2026-11-26", "2026-11-28", "2026-11-30", "2026-12-03", "2026-12-05", "2026-12-07"]) {
+      await putBodyLog({ date, weightKg: 50 });
+    }
+    await putBodyLog({ date: "2026-12-08", weightKg: 50 });
+
+    renderAt(new Date(2026, 11, 8, 9, 30));
+    const note = (await screen.findByText("算不出今天的目标")).closest('[role="alert"]');
+    expect(note).toHaveTextContent("碳水不够分");
+    expect(screen.getByText(/^今天练/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "开始今天的训练" })).toBeEnabled();
+  });
 });

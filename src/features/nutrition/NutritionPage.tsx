@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLive, useSettings } from "../../db";
-import { addDays, fromDay, today, WEEKDAY_NAMES } from "../../domain/dates";
+import { useToday } from "../../app/useToday";
+import { addDays, fromDay, WEEKDAY_NAMES } from "../../domain/dates";
 import { sumMeals } from "../../domain/nutrition";
 import type { Day, Meal, Targets } from "../../domain/types";
 import { Button, cn, Empty, ErrorNote, List, Page, ProgressBar, ProgressRing, Row, Sheet } from "../../ui";
@@ -27,7 +28,7 @@ const timeOf = (at: number) => {
 const g = (n: number) => String(Math.round(n));
 
 export default function NutritionPage() {
-  const now = today();
+  const now = useToday();
   const [params, setParams] = useSearchParams();
   const asked = params.get("day");
   const day = asked !== null && DAY_RE.test(asked) && asked <= now ? asked : now;

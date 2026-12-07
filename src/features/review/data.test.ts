@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, putBodyLog, replaceActivePlan, saveProfile, wipeAll } from "../../db";
 import { AiNotConfigured } from "../../domain/ai";
 import type { Plan, Profile, Settings } from "../../domain/types";
+import { dailyTargets } from "../nutrition/data";
 import { adviseReview, aiConfigured, ensureReview, recomputeReview } from "./data";
 
 const profile: Profile = {
@@ -126,6 +127,22 @@ describe("adviseReview", () => {
     expect(body.messages[0].content).toContain(`本周（${WEEK} 起）`);
   });
 
+  it("uses the same daily target as the nutrition page on the week's last day", async () => {
+    await seed();
+    // Three weigh-ins in each of the two weeks ending on Sunday 6 December, losing slowly: the target gets nudged.
+    for (const [date, weightKg] of [["2026-11-24", 75.2], ["2026-11-27", 75.2], ["2026-11-29", 75.2], ["2026-12-01", 75.1], ["2026-12-03", 75.1], ["2026-12-06", 75.1]] as const) {
+      await putBodyLog({ date, weightKg });
+    }
+    const { targets: t, reason } = await dailyTargets("2026-12-06");
+    expect(reason).toContain("每天少吃 100 千卡");
+    await ensureReview(WEEK);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "好" } }] })));
+    vi.stubGlobal("fetch", fetchMock);
+    await adviseReview(settings, WEEK);
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.messages[0].content).toContain(`每日目标：${t.kcal} 千卡，蛋白质 ${t.proteinG}g，碳水 ${t.carbG}g`);
+  });
+
   it("throws AiNotConfigured without settings and stores nothing", async () => {
     await seed();
     await ensureReview(WEEK);
@@ -162,7 +179,7 @@ describe("planned workouts in a partial week", () => {
     await replaceActivePlan({ ...plan, startedAt: new Date(2026, 11, 8, 9, 0).getTime(), days: plan.days.slice(0, 2) });
 
     expect((await ensureReview(WEEK)).stats.workoutsPlanned).toBe(4);
-    // In the week of the change, only the new plan's days from its start on count: Monday was before it, Tuesday counts.
-    expect((await ensureReview("2026-12-07")).stats.workoutsPlanned).toBe(1);
+    // In the week of the change the new plan counts in full, even its Monday that came before it was generated.
+    expect((await ensureReview("2026-12-07")).stats.workoutsPlanned).toBe(2);
   });
 });

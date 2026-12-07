@@ -15,14 +15,20 @@ export function tdee(profile: Profile, weightKg: number, year: number): number {
   return bmr(profile.sex, weightKg, profile.heightCm, year - profile.birthYear) * factor;
 }
 
+/**
+ * Daily targets. Energy follows the actual weight; protein and fat follow the reference weight
+ * min(weight, height cm − 100), so they do not outgrow the energy target for a heavy person on a cut.
+ */
 export function targets(profile: Profile, weightKg: number, year: number): Targets {
   const energy = tdee(profile, weightKg, year);
   const raw = profile.phase === "cut" ? energy * 0.82 : profile.phase === "bulk" ? energy + 250 : energy;
   const kcal = Math.round(raw / 10) * 10;
-  const proteinG = Math.round((profile.phase === "cut" ? 2.0 : 1.8) * weightKg);
-  const fatG = Math.round(0.8 * weightKg);
+  const refKg = Math.min(weightKg, profile.heightCm - 100);
+  if (refKg <= 0) throw new Error(`身高 ${profile.heightCm}cm 算不出参考体重，没法定蛋白质和脂肪目标`);
+  const proteinG = Math.round((profile.phase === "cut" ? 2.0 : 1.8) * refKg);
+  const fatG = Math.round(0.8 * refKg);
   const carbG = Math.round((kcal - proteinG * 4 - fatG * 9) / 4);
-  if (carbG < 0) throw new Error(`Protein and fat (${proteinG} g, ${fatG} g) exceed the ${kcal} kcal target`);
+  if (carbG < 0) throw new Error(`蛋白质 ${proteinG} 克和脂肪 ${fatG} 克已经超过 ${kcal} 千卡的目标，算不出碳水`);
   return { kcal, proteinG, carbG, fatG };
 }
 
@@ -34,7 +40,7 @@ const pct = (n: number) => Number(Math.abs(n).toFixed(2));
  * Cut: aim to lose 0.4%–1.0% of body weight a week. Bulk: aim to gain 0.1%–0.35%. Maintain and missing data: no change.
  */
 export function adjustKcal(target: number, phase: Phase, weeklyChangeKg: number | undefined, weightKg: number): { kcal: number; reason: string } {
-  if (weeklyChangeKg === undefined) return { kcal: target, reason: "体重记录还不够两周，热量先不调" };
+  if (weeklyChangeKg === undefined) return { kcal: target, reason: "体重记录还不够，最近两周每周至少称 3 次才调热量" };
   if (phase === "maintain") return { kcal: target, reason: "保持期按目标吃，不随体重调整" };
   const changePct = (weeklyChangeKg / weightKg) * 100;
   const moved = `过去一周体重${weeklyChangeKg < 0 ? "降了" : "涨了"} ${kg(weeklyChangeKg)}kg（${pct(changePct)}%）`;

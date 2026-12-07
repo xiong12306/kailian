@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, useActivePlan, useLive, useProfile } from "../../db";
-import { addDays, fromDay, today, weekdayOf, weekStart, WEEKDAY_NAMES } from "../../domain/dates";
+import { useToday } from "../../app/useToday";
+import { addDays, fromDay, weekdayOf, weekStart, WEEKDAY_NAMES } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
 import { SPORT_NAMES } from "../../domain/plan";
 import type { Day, PlanDay, Profile, SportKind } from "../../domain/types";
 import { Button, cn, Empty, ErrorNote, List, Page, Row, Sheet } from "../../ui";
-import { startWorkout } from "./data";
+import { latestOpenWorkout, shortDay, startWorkout } from "./data";
 
 interface WeekCell {
   day: Day;
@@ -26,15 +27,16 @@ export default function TrainingPage() {
   const navigate = useNavigate();
   const plan = useActivePlan();
   const profile = useProfile();
-  const day = today();
+  const day = useToday();
   const monday = weekStart(day);
   const { data: week, error: weekError } = useLive(async () => {
     const sunday = addDays(monday, 6);
-    const [workouts, activities] = await Promise.all([
+    const [workouts, activities, open] = await Promise.all([
       db.workouts.where("date").between(monday, sunday, true, true).toArray(),
       db.activities.where("date").between(monday, sunday, true, true).toArray(),
+      latestOpenWorkout(),
     ]);
-    return { workouts, activities };
+    return { workouts, activities, open };
   }, [monday]);
   const [picking, setPicking] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -83,7 +85,8 @@ export default function TrainingPage() {
   });
 
   const todayWorkouts = week?.workouts.filter((w) => w.date === day) ?? [];
-  const open = todayWorkouts.find((w) => w.finishedAt === undefined);
+  // The unfinished workout of any day comes first: a new one only starts once it is done.
+  const open = week?.open;
   const finished = todayWorkouts.filter((w) => w.finishedAt !== undefined);
   const todayPlan = plan.days.find((p) => p.weekday === weekdayOf(day));
   const todaySports = sportsOn(profile, day);
@@ -98,7 +101,19 @@ export default function TrainingPage() {
 
   let footer;
   let body;
-  if (open) {
+  if (open && open.date !== day) {
+    footer = (
+      <Button size="lg" block to={`/training/workout/${open.id}`}>
+        继续这次训练
+      </Button>
+    );
+    body = (
+      <section>
+        <h2 className="font-display text-[24px]">{open.name}</h2>
+        <p className="mt-1 text-[15px] text-soft">{shortDay(open.date)} 开始的这次还没结束，先把它练完或结束，再开始新的训练。</p>
+      </section>
+    );
+  } else if (open) {
     footer = (
       <Button size="lg" block to={`/training/workout/${open.id}`}>
         继续今天的训练

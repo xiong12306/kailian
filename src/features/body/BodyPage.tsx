@@ -1,7 +1,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { db, useProfile } from "../../db";
-import { addDays, today } from "../../domain/dates";
+import { useToday } from "../../app/useToday";
+import { addDays } from "../../domain/dates";
 import type { BodyLog, Day, Profile } from "../../domain/types";
 import { Button, LineChart, Page, Segmented, Stat } from "../../ui";
 import { latestAverageOf, waistSeries, weightSeries, type Range } from "./data";
@@ -19,9 +20,9 @@ export default function BodyPage() {
   const profile = useProfile();
   const logs = useLiveQuery(() => db.bodyLogs.orderBy("date").toArray());
   const [logging, setLogging] = useState(false);
+  const day = useToday();
   if (!profile || logs === undefined) return null;
 
-  const day = today();
   const todayLog = logs.find((l) => l.date === day);
   const weights = logs.filter((l) => l.weightKg !== undefined);
   const waists = logs.filter((l) => l.waistCm !== undefined);

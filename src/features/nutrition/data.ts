@@ -8,20 +8,34 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // ---- targets ----
 
+/** Weigh-ins a 7-day window needs before its average may move the calorie target. */
+const MIN_WEIGH_INS = 3;
+
+function weighInsIn(logs: BodyLog[], day: Day): number {
+  const from = addDays(day, -6);
+  return logs.filter((l) => l.weightKg !== undefined && l.date >= from && l.date <= day).length;
+}
+
 /**
  * The day's target: targets() at the 7-day average weight ending on `day` (start weight when nothing is logged),
- * then nudged by adjustKcal with the change between that average and the one a week earlier.
+ * then nudged by adjustKcal with the change between that average and the one a week earlier. The nudge needs
+ * at least MIN_WEIGH_INS weigh-ins in each of the two weeks; a single weigh-in is too noisy to act on.
  */
 export function targetsFor(profile: Profile, bodyLogs: BodyLog[], day: Day): { targets: Targets; reason: string } {
   const avg = movingAverage(bodyLogs, day);
   const weightKg = avg ?? profile.startWeightKg;
-  const weekBefore = movingAverage(bodyLogs, addDays(day, -7));
-  const weeklyChangeKg = avg !== undefined && weekBefore !== undefined ? avg - weekBefore : undefined;
+  const lastWeekDay = addDays(day, -7);
+  const weekBefore = movingAverage(bodyLogs, lastWeekDay);
+  const enough = weighInsIn(bodyLogs, day) >= MIN_WEIGH_INS && weighInsIn(bodyLogs, lastWeekDay) >= MIN_WEIGH_INS;
+  const weeklyChangeKg = enough && avg !== undefined && weekBefore !== undefined ? avg - weekBefore : undefined;
 
   const base = targets(profile, weightKg, fromDay(day).getFullYear());
   const adjusted = adjustKcal(base.kcal, profile.phase, weeklyChangeKg, weightKg);
   // Protein and fat stay put; the calorie nudge goes to carbs.
   const carbG = Math.round(base.carbG + (adjusted.kcal - base.kcal) / 4);
+  if (carbG < 0) {
+    throw new Error(`热量从 ${base.kcal} 千卡减掉 ${base.kcal - adjusted.kcal} 千卡后碳水不够分，蛋白质和脂肪已经占满了`);
+  }
   return { targets: { ...base, kcal: adjusted.kcal, carbG }, reason: adjusted.reason };
 }
 

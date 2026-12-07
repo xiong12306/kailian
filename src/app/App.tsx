@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { getSettings, useProfile, useSettings } from "../db";
 import { ErrorNote, ToastProvider } from "../ui";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { TabLayout } from "./TabLayout";
 import WelcomePage from "../features/onboarding/WelcomePage";
 import TodayPage from "../features/today/TodayPage";
@@ -76,6 +77,14 @@ function AppRoutes() {
 }
 
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppShell />
+    </ErrorBoundary>
+  );
+}
+
+function AppShell() {
   const settingsError = useThemeAndSettings();
   return (
     <HashRouter>

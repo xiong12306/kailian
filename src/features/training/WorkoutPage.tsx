@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, useActivePlan, useLive } from "../../db";
+import { fromDay, toDay } from "../../domain/dates";
 import { EXERCISES, exercise } from "../../domain/exercises";
 import { nextTarget } from "../../domain/progression";
 import type { Exercise, PlanDay, PlanItem, SetLog, Workout } from "../../domain/types";
@@ -195,9 +196,15 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
             离开
           </button>
           <div className="text-center leading-tight">
-            <div className="font-display num text-[22px]" role="timer" aria-label="已用时间">
-              {fmtDuration(now - workout.startedAt)}
-            </div>
+            {workout.date === toDay(new Date(now)) ? (
+              <div className="font-display num text-[22px]" role="timer" aria-label="已用时间">
+                {fmtDuration(now - workout.startedAt)}
+              </div>
+            ) : (
+              <div className="font-display text-[18px]">
+                {fromDay(workout.date).getMonth() + 1}月{fromDay(workout.date).getDate()}日 开始
+              </div>
+            )}
             <div className="num text-[12px] text-soft">
               {doneSets.length} / {sets.length} 组
             </div>

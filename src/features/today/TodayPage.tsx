@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { db, useActivePlan, useLive, useProfile } from "../../db";
-import { addDays, today, weekStart } from "../../domain/dates";
+import { useToday } from "../../app/useToday";
+import { addDays, weekStart } from "../../domain/dates";
 import { sumMeals } from "../../domain/nutrition";
 import type { Day, PlanDay } from "../../domain/types";
 import { Button, ErrorNote, List, Page, Row, Stat } from "../../ui";
 import { WeightSheet } from "../body/WeightSheet";
 import { dailyTargets, mealsOn } from "../nutrition/data";
 import { ensureReview } from "../review/data";
-import { startWorkout } from "../training/data";
+import { latestOpenWorkout, startWorkout } from "../training/data";
 import {
   dateLine,
   greeting,
@@ -22,14 +23,14 @@ import {
   type TodayState,
 } from "./today";
 
-/** Everything the home page reads, in one live query. */
+/** Everything the home page reads except the targets, in one live query. */
 async function loadToday(day: Day, monday: Day) {
   const sunday = addDays(monday, 6);
-  const [workouts, activities, meals, target, todayLog, lastWeight, lastWaist, lastReview] = await Promise.all([
+  const [workouts, open, activities, meals, todayLog, lastWeight, lastWaist, lastReview] = await Promise.all([
     db.workouts.where("date").between(monday, sunday, true, true).toArray(),
+    latestOpenWorkout(),
     db.activities.where("date").between(monday, sunday, true, true).toArray(),
     mealsOn(day),
-    dailyTargets(day),
     db.bodyLogs.where("date").equals(day).first(),
     db.bodyLogs.orderBy("date").reverse().filter((l) => l.weightKg !== undefined).first(),
     db.bodyLogs.orderBy("date").reverse().filter((l) => l.waistCm !== undefined).first(),
@@ -37,9 +38,9 @@ async function loadToday(day: Day, monday: Day) {
   ]);
   return {
     workouts,
+    open,
     activities,
     eaten: sumMeals(meals),
-    targets: target.targets,
     todayLog,
     lastWeightKg: lastWeight?.weightKg,
     lastWaistCm: lastWaist?.waistCm,
@@ -51,10 +52,12 @@ export default function TodayPage() {
   const navigate = useNavigate();
   const profile = useProfile();
   const plan = useActivePlan();
-  const day = today();
+  const day = useToday();
   const monday = weekStart(day);
   const lastMonday = addDays(monday, -7);
   const { data, error: loadError } = useLive(() => loadToday(day, monday), [day, monday]);
+  // Read on its own: when the targets cannot be computed, only the calorie block shows the error.
+  const target = useLive(() => dailyTargets(day), [day]);
   const [weighing, setWeighing] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<{ title: string; error: unknown } | null>(null);
@@ -68,6 +71,7 @@ export default function TodayPage() {
   }, [wantsReview, lastMonday]);
 
   if (!profile || plan === undefined || (data === undefined && loadError === null)) return null;
+  if (target.data === undefined && target.error === null) return null;
 
   const title = `${greeting(new Date().getHours())}，${profile.name}`;
   if (data === undefined) {
@@ -78,7 +82,7 @@ export default function TodayPage() {
     );
   }
 
-  const state = todayState({ day, plan, profile, todayWorkouts: data.workouts.filter((w) => w.date === day) });
+  const state = todayState({ day, plan, profile, todayWorkouts: data.workouts.filter((w) => w.date === day), open: data.open });
   const status = statusLine(state, day);
   const week = weekProgress(monday, plan, data.workouts, data.activities);
   const needsWeight = data.todayLog?.weightKg === undefined;
@@ -104,7 +108,7 @@ export default function TodayPage() {
   };
 
   return (
-    <Page title={title} footer={primaryAction(state, starting, (d) => void start(d))}>
+    <Page title={title} footer={primaryAction(state, day, starting, (d) => void start(d))}>
       <div className="flex flex-col gap-10">
         <section>
           <p className="num text-[14px] text-soft">{dateLine(day)}</p>
@@ -114,14 +118,18 @@ export default function TodayPage() {
 
         {error !== null && <ErrorNote error={error.error} title={error.title} />}
 
-        <Link
-          to="/nutrition"
-          aria-label={`今天吃了 ${data.eaten.kcal} 千卡，目标 ${data.targets.kcal} 千卡；蛋白质 ${protein} 克，目标 ${data.targets.proteinG} 克。打开饮食页`}
-          className="press grid grid-cols-2 gap-4 rounded-2xl bg-surface p-5 active:bg-line/60"
-        >
-          <Stat value={data.eaten.kcal} label={<OutOf label="今天吃了" target={data.targets.kcal} unit="千卡" />} />
-          <Stat value={protein} label={<OutOf label="蛋白质" target={data.targets.proteinG} unit="克" />} />
-        </Link>
+        {target.data === undefined ? (
+          <ErrorNote error={target.error} title="算不出今天的目标" />
+        ) : (
+          <Link
+            to="/nutrition"
+            aria-label={`今天吃了 ${data.eaten.kcal} 千卡，目标 ${target.data.targets.kcal} 千卡；蛋白质 ${protein} 克，目标 ${target.data.targets.proteinG} 克。打开饮食页`}
+            className="press grid grid-cols-2 gap-4 rounded-2xl bg-surface p-5 active:bg-line/60"
+          >
+            <Stat value={data.eaten.kcal} label={<OutOf label="今天吃了" target={target.data.targets.kcal} unit="千卡" />} />
+            <Stat value={protein} label={<OutOf label="蛋白质" target={target.data.targets.proteinG} unit="克" />} />
+          </Link>
+        )}
 
         <div className="grid grid-cols-2 gap-4 px-5">
           <Stat size="md" value={week.workoutsDone} unit={`/ ${week.workoutsPlanned} 次`} label="本周训练" />
@@ -158,12 +166,12 @@ function OutOf({ label, target, unit }: { label: string; target: number; unit: s
 }
 
 /** The one primary button of the day; none once today's workout is done. */
-function primaryAction(state: TodayState, starting: boolean, onStart: (d: PlanDay) => void): ReactNode {
+function primaryAction(state: TodayState, day: Day, starting: boolean, onStart: (d: PlanDay) => void): ReactNode {
   switch (state.kind) {
     case "open":
       return (
         <Button size="lg" block to={`/training/workout/${state.workout.id}`}>
-          继续今天的训练
+          {state.workout.date === day ? "继续今天的训练" : "继续这次训练"}
         </Button>
       );
     case "train":

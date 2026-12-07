@@ -1,4 +1,4 @@
-import { addDays, toDay, weekdayOf } from "./dates";
+import { addDays, weekdayOf } from "./dates";
 import type { Activity, BodyLog, Day, Meal, Plan, SetLog, WeekStats, Workout } from "./types";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -12,13 +12,12 @@ export function movingAverage(logs: BodyLog[], day: Day, window = 7): number | u
 }
 
 /**
- * Plan days that fall in the week on or after both `since` and the day the plan started:
- * a person who joined or changed plans mid-week is judged only against the days they had.
+ * Plan days that fall in the week on or after `since`: a person who joined mid-week is judged only against
+ * the days they had. The plan's own start is ignored, so regenerating a plan mid-week does not drop the days
+ * already trained.
  */
 export function plannedDaysInWeek(weekStart: Day, plan: Plan, since?: Day): number {
-  const planStart = toDay(new Date(plan.startedAt));
-  const from = since !== undefined && since > planStart ? since : planStart;
-  return plan.days.filter((d) => addDays(weekStart, (d.weekday + 6) % 7) >= from).length;
+  return plan.days.filter((d) => since === undefined || addDays(weekStart, (d.weekday + 6) % 7) >= since).length;
 }
 
 export function weekStats(input: {

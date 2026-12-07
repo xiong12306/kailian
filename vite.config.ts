@@ -1,10 +1,19 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const BASE = "/kailian/";
+
+// public/mediapipe is copied from this package, so its runtime cache follows the installed version.
+// Read from disk: the package's "exports" does not expose package.json.
+const MEDIAPIPE_VERSION = (
+  JSON.parse(readFileSync(new URL("./node_modules/@mediapipe/tasks-vision/package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+// Bump whenever a file in public/models is replaced, so installed apps drop the old model.
+const MODELS_VERSION = "v1";
 
 // Served from https://xiong12306.github.io/kailian/
 export default defineConfig({
@@ -42,12 +51,12 @@ export default defineConfig({
           {
             urlPattern: new RegExp(`^[^?#]*${BASE}mediapipe/`),
             handler: "CacheFirst",
-            options: { cacheName: "mediapipe", cacheableResponse: { statuses: [200] } },
+            options: { cacheName: `mediapipe-${MEDIAPIPE_VERSION}`, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: new RegExp(`^[^?#]*${BASE}models/`),
             handler: "CacheFirst",
-            options: { cacheName: "models", cacheableResponse: { statuses: [200] } },
+            options: { cacheName: `models-${MODELS_VERSION}`, cacheableResponse: { statuses: [200] } },
           },
         ],
       },

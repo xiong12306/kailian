@@ -76,13 +76,17 @@ describe("weekStats", () => {
     expect(weekStats({ ...base, since: "2026-12-14" }).workoutsPlanned).toBe(0);
   });
 
-  it("counts only plan days on or after the plan started", () => {
-    const base = { weekStart: "2026-12-07", workouts: [], sets: [], activities: [], meals: [], bodyLogs: [] };
-    const thursday = new Date(2026, 11, 10, 18, 30).getTime();
-    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday } }).workoutsPlanned).toBe(2);
-    // The later of the two start days applies.
-    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday }, since: "2026-12-11" }).workoutsPlanned).toBe(1);
-    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday }, since: "2026-12-01" }).workoutsPlanned).toBe(2);
+  it("does not cut the week at the day the plan was regenerated", () => {
+    // Trained Mon, Tue, Thu and Fri, then regenerated the plan on Saturday: 4 of 4.
+    const saturday = new Date(2026, 11, 12, 10, 0).getTime();
+    const done: Workout[] = ["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-11"].map((date, i) => ({
+      id: i + 1, date, name: "x", startedAt: 0, finishedAt: 1,
+    }));
+    const s = weekStats({
+      weekStart: "2026-12-07", plan: { ...plan, startedAt: saturday }, since: "2026-12-01",
+      workouts: done, sets: [], activities: [], meals: [], bodyLogs: [],
+    });
+    expect([s.workoutsDone, s.workoutsPlanned]).toEqual([4, 4]);
   });
 
   it("rejects a weekStart that is not a Monday", () => {

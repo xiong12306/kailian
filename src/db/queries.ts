@@ -113,6 +113,8 @@ export async function exportAll(): Promise<Blob> {
     exportedPhotos.push({ ...p, blob: { type: p.blob.type, base64: await blobToBase64(p.blob) } });
   }
   tables.photos = exportedPhotos;
+  // The file may end up anywhere; the AI key stays on this device.
+  tables.settings = (tables.settings as Settings[]).map((s) => ({ ...s, aiKey: "" }));
   const file: ExportFile = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: Date.now(), tables };
   return new Blob([JSON.stringify(file)], { type: "application/json" });
 }
@@ -128,15 +130,47 @@ export async function importAll(file: Blob): Promise<void> {
   for (const name of TABLE_NAMES) {
     if (!Array.isArray(data.tables?.[name])) throw new Error(`数据文件缺少表：${name}`);
   }
+  checkRows(data.tables);
   const photos = (data.tables.photos as ExportedPhoto[]).map(
     (p): Photo => ({ ...p, blob: base64ToBlob(p.blob.base64, p.blob.type) }),
   );
   await db.transaction("rw", TABLE_NAMES.map((n) => db.table(n)), async () => {
+    // The AI endpoint, key and model belong to this device, not to the file (exports carry no key).
+    const current = (await db.settings.get(1)) ?? DEFAULT_SETTINGS;
+    const settings = (data.tables.settings as Settings[]).map(
+      (s): Settings => ({ ...s, aiBaseUrl: current.aiBaseUrl, aiKey: current.aiKey, aiModel: current.aiModel }),
+    );
     for (const name of TABLE_NAMES) {
       const table = db.table(name);
       await table.clear();
-      await table.bulkAdd(name === "photos" ? photos : data.tables[name]);
+      await table.bulkAdd(name === "photos" ? photos : name === "settings" ? settings : data.tables[name]);
     }
+  });
+}
+
+const PROFILE_CHECKS: Record<string, (v: unknown) => boolean> = {
+  name: (v) => typeof v === "string" && v.trim() !== "",
+  sex: (v) => v === "male" || v === "female",
+  birthYear: (v) => typeof v === "number" && Number.isFinite(v),
+  heightCm: (v) => typeof v === "number" && Number.isFinite(v),
+  startWeightKg: (v) => typeof v === "number" && Number.isFinite(v),
+  phase: (v) => v === "cut" || v === "bulk" || v === "maintain",
+  trainDays: Array.isArray,
+  sports: Array.isArray,
+};
+
+/** Throws, naming the first thing that is wrong, when rows the app relies on are broken. */
+function checkRows(tables: Record<TableName, unknown[]>): void {
+  for (const row of tables.profile) {
+    if (typeof row !== "object" || row === null) throw new Error("数据文件里的资料不是一条记录");
+    for (const [key, ok] of Object.entries(PROFILE_CHECKS)) {
+      if (!ok((row as Record<string, unknown>)[key])) throw new Error(`数据文件里资料的 ${key} 不对`);
+    }
+  }
+  const workoutIds = new Set((tables.workouts as { id?: unknown }[]).map((w) => w.id));
+  tables.sets.forEach((s, i) => {
+    const workoutId = (s as { workoutId?: unknown }).workoutId;
+    if (!workoutIds.has(workoutId)) throw new Error(`数据文件里第 ${i + 1} 组记录的 workoutId ${String(workoutId)} 在训练记录里找不到`);
   });
 }
 

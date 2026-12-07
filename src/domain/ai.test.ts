@@ -80,4 +80,14 @@ describe("estimateMeal", () => {
     vi.stubGlobal("fetch", reply(JSON.stringify({ name: "米饭", kcal: -1, proteinG: 5, carbG: 50, fatG: 1 })));
     await expect(estimateMeal(settings, "data:image/jpeg;base64,AAAA")).rejects.toThrow(/kcal/);
   });
+
+  it("rejects numbers above what the meal form accepts", async () => {
+    vi.stubGlobal("fetch", reply(JSON.stringify({ name: "米饭", kcal: 5001, proteinG: 5, carbG: 50, fatG: 1 })));
+    await expect(estimateMeal(settings, "data:image/jpeg;base64,AAAA")).rejects.toThrow("AI 返回的 kcal 超出范围");
+    vi.stubGlobal("fetch", reply(JSON.stringify({ name: "米饭", kcal: 900, proteinG: 5, carbG: 500.5, fatG: 1 })));
+    await expect(estimateMeal(settings, "data:image/jpeg;base64,AAAA")).rejects.toThrow("AI 返回的 carbG 超出范围");
+    // The limits themselves are fine.
+    vi.stubGlobal("fetch", reply(JSON.stringify({ name: "大餐", kcal: 5000, proteinG: 500, carbG: 500, fatG: 500 })));
+    await expect(estimateMeal(settings, "data:image/jpeg;base64,AAAA")).resolves.toMatchObject({ kcal: 5000, fatG: 500 });
+  });
 });

@@ -49,6 +49,18 @@ describe("targets", () => {
     expect(t.proteinG).toBe(135);
   });
 
+  it("bases protein and fat on the reference weight, so a heavy cut still has a target", () => {
+    // 155 cm, 130 kg: reference weight min(130, 155 - 100) = 55 kg.
+    const heavy: Profile = { ...me, sex: "female", heightCm: 155, birthYear: 1976, trainDays: [], sports: [] };
+    const t = targets(heavy, 130, 2026);
+    expect(t).toEqual({ kcal: 1830, proteinG: 110, fatG: 44, carbG: Math.round((1830 - 110 * 4 - 44 * 9) / 4) });
+  });
+
+  it("throws in Chinese when protein and fat still do not fit", () => {
+    const tiny: Profile = { ...me, sex: "female", heightCm: 150, birthYear: 1906, trainDays: [], sports: [] };
+    expect(() => targets(tiny, 50, 2026)).toThrow("蛋白质 100 克和脂肪 40 克已经超过 670 千卡的目标");
+  });
+
   it("matches TDEE on maintain", () => {
     expect(targets({ ...me, phase: "maintain" }, 75, 2026).kcal).toBe(Math.round(tdee(me, 75, 2026) / 10) * 10);
   });

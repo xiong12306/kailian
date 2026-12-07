@@ -6,6 +6,7 @@ import {
   exerciseOrder,
   finishWorkout,
   itemFor,
+  latestOpenWorkout,
   loadLabel,
   loadSummary,
   prefillSets,
@@ -160,6 +161,48 @@ describe("workout storage", () => {
     const third = await startWorkout(day, "2026-12-08", 4000);
     expect(third.resumed).toBe(false);
     expect(third.id).not.toBe(first.id);
+  });
+
+  it("finds the latest unfinished workout of any day and continues it instead of starting a new one", async () => {
+    expect(await latestOpenWorkout()).toBeUndefined();
+    const old = await startWorkout(day, "2026-12-06", new Date(2026, 11, 6, 19, 0).getTime());
+    expect((await latestOpenWorkout())?.id).toBe(old.id);
+
+    // Two days later the old one is still open: starting today's workout goes back to it.
+    const again = await startWorkout(day, "2026-12-08", new Date(2026, 11, 8, 19, 0).getTime());
+    expect(again).toEqual({ id: old.id, resumed: true });
+    expect(await db.workouts.count()).toBe(1);
+
+    await finishWorkout(old.id, new Date(2026, 11, 8, 19, 5).getTime());
+    expect(await latestOpenWorkout()).toBeUndefined();
+    const today = await startWorkout(day, "2026-12-08", new Date(2026, 11, 8, 19, 6).getTime());
+    expect(today.resumed).toBe(false);
+  });
+
+  it("ends a workout left open from an earlier day at its last done set", async () => {
+    const started = new Date(2026, 11, 6, 19, 0).getTime();
+    const { id } = await startWorkout(day, "2026-12-06", started);
+    const sets = (await db.sets.where("workoutId").equals(id).toArray()).sort((a, b) => (a.id as number) - (b.id as number));
+    await toggleDone(sets[0], new Date(2026, 11, 6, 19, 10).getTime());
+    await toggleDone(sets[1], new Date(2026, 11, 6, 19, 20).getTime());
+
+    await finishWorkout(id, new Date(2026, 11, 9, 8, 0).getTime());
+    expect((await db.workouts.get(id))?.finishedAt).toBe(new Date(2026, 11, 6, 19, 20).getTime());
+    expect((await loadSummary(id)).durationMs).toBe(20 * 60000);
+  });
+
+  it("ends a workout from an earlier day with no done set at its start", async () => {
+    const started = new Date(2026, 11, 6, 19, 0).getTime();
+    const { id } = await startWorkout(day, "2026-12-06", started);
+    await finishWorkout(id, new Date(2026, 11, 7, 8, 0).getTime());
+    expect((await db.workouts.get(id))?.finishedAt).toBe(started);
+  });
+
+  it("ends a workout of the same day at the given time", async () => {
+    const { id } = await startWorkout(day, "2026-12-08", new Date(2026, 11, 8, 19, 0).getTime());
+    const end = new Date(2026, 11, 8, 20, 15).getTime();
+    await finishWorkout(id, end);
+    expect((await db.workouts.get(id))?.finishedAt).toBe(end);
   });
 
   it("prefills from the done sets of earlier workouts", async () => {

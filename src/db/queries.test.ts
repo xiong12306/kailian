@@ -108,6 +108,48 @@ describe("exportAll / importAll", () => {
   it("rejects a file that is not an export", async () => {
     await expect(importAll(new Blob([JSON.stringify({ hello: 1 })]))).rejects.toThrow("不是开练导出的数据文件");
   });
+
+  it("leaves the AI key out of the export and keeps the current AI settings on import", async () => {
+    await seed();
+    await db.settings.put({ id: 1, aiBaseUrl: "https://a.example/v1", aiKey: "sk-old", aiModel: "m-old", theme: "light" });
+    const file = await exportAll();
+    const text = await file.text();
+    expect(text).not.toContain("sk-old");
+    expect(JSON.parse(text).tables.settings[0]).toMatchObject({ aiKey: "", aiBaseUrl: "https://a.example/v1", theme: "light" });
+
+    // On another device: its own AI settings stay, the theme comes from the file.
+    await db.settings.put({ id: 1, aiBaseUrl: "https://b.example/v1", aiKey: "sk-new", aiModel: "m-new", theme: "dark" });
+    await importAll(file);
+    expect(await db.settings.toArray()).toEqual([
+      { id: 1, aiBaseUrl: "https://b.example/v1", aiKey: "sk-new", aiModel: "m-new", theme: "light" },
+    ]);
+  });
+
+  /** The parsed export file and its tables, to break on purpose. */
+  async function exported(): Promise<{ raw: object; tables: Record<string, Record<string, unknown>[]> }> {
+    const raw = JSON.parse(await (await exportAll()).text()) as { tables: Record<string, Record<string, unknown>[]> };
+    return { raw, tables: raw.tables };
+  }
+
+  it("checks the profile row before touching the database", async () => {
+    await seed();
+    const { raw, tables } = await exported();
+    delete tables.profile[0].trainDays;
+    await db.meals.add({ date: "2026-12-08", at: 6, name: "导入失败也要留着", kcal: 1, proteinG: 0, carbG: 0, fatG: 0, source: "manual" });
+    await expect(importAll(new Blob([JSON.stringify(raw)]))).rejects.toThrow("资料的 trainDays 不对");
+    expect(await db.meals.count()).toBe(2);
+
+    const again = await exported();
+    again.tables.profile[0].name = "";
+    await expect(importAll(new Blob([JSON.stringify(again.raw)]))).rejects.toThrow("资料的 name 不对");
+  });
+
+  it("rejects sets whose workout is not in the file", async () => {
+    await seed();
+    const { raw, tables } = await exported();
+    tables.sets[0].workoutId = 999;
+    await expect(importAll(new Blob([JSON.stringify(raw)]))).rejects.toThrow("workoutId 999");
+  });
 });
 
 describe("plans and settings", () => {
