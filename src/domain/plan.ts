@@ -61,7 +61,8 @@ const loadsLegs = (kind: Kind) => kind === "full" || kind === "lower" || kind ==
 const mondayFirst = (w: Weekday) => (w + 6) % 7;
 const nextWeekday = (w: Weekday) => ((w + 1) % 7) as Weekday;
 
-function planItem(exerciseId: string): PlanItem {
+/** The standard beginner prescription for a lift: compound 3 × 6–10 with 150 s rest, isolation 3 × 10–15 with 75 s. Throws for an unknown lift. */
+export function planItemFor(exerciseId: string): PlanItem {
   exercise(exerciseId);
   return COMPOUND_IDS.has(exerciseId)
     ? { exerciseId, sets: 3, repMin: 6, repMax: 10, restSec: 150 }
@@ -120,7 +121,7 @@ export function buildPlan(profile: Profile, now: number): Plan {
     id: d.id,
     name: d.name,
     weekday: weekdays[i],
-    items: d.exerciseIds.map(planItem),
+    items: d.exerciseIds.map(planItemFor),
   }));
   return { name: template.name, templateId: template.id, startedAt: now, days, active: 1 };
 }

@@ -1,7 +1,7 @@
 import { db } from "../../db";
 import { fromDay, weekdayOf, WEEKDAY_NAMES } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
-import { COMPOUND_IDS } from "../../domain/plan";
+import { planItemFor } from "../../domain/plan";
 import { e1rm, nextTarget } from "../../domain/progression";
 import type { Activity, Day, Exercise, PlanDay, PlanItem, SetLog, Workout } from "../../domain/types";
 
@@ -57,12 +57,7 @@ export function fmtDuration(ms: number): string {
  * standard prescription for that kind of lift (replaced lifts are not in the plan day).
  */
 export function itemFor(exerciseId: string, day?: PlanDay): PlanItem {
-  const fromDay = day?.items.find((i) => i.exerciseId === exerciseId);
-  if (fromDay) return fromDay;
-  const sets = day?.items[0]?.sets ?? 3;
-  return COMPOUND_IDS.has(exerciseId)
-    ? { exerciseId, sets, repMin: 6, repMax: 10, restSec: 150 }
-    : { exerciseId, sets, repMin: 10, repMax: 15, restSec: 75 };
+  return day?.items.find((i) => i.exerciseId === exerciseId) ?? planItemFor(exerciseId);
 }
 
 /** Prefilled set rows for one lift: `item.sets` rows at the target from nextTarget. */

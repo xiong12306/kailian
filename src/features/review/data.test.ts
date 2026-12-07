@@ -138,3 +138,31 @@ describe("adviseReview", () => {
     expect(aiConfigured({ ...settings, aiModel: "" })).toBe(false);
   });
 });
+
+describe("planned workouts in a partial week", () => {
+  it("judges the onboarding week only against the plan days after the person started", async () => {
+    // Onboarded on Wednesday 2 December; the plan trains Mon/Tue/Thu/Fri, so Thursday and Friday remain.
+    const wednesday = new Date(2026, 11, 2, 20, 0).getTime();
+    await saveProfile({ ...profile, createdAt: wednesday });
+    await replaceActivePlan({ ...plan, startedAt: wednesday });
+    const id = (await db.workouts.add({ date: "2026-12-03", name: "训练", startedAt: 1, finishedAt: 2 })) as number;
+    await db.sets.add({ workoutId: id, exerciseId: "bench", index: 0, weightKg: 40, reps: 10, done: 1, at: 1 });
+
+    const review = await ensureReview(WEEK);
+    expect(review.stats).toMatchObject({ workoutsDone: 1, workoutsPlanned: 2 });
+    expect(review.findings.map((f) => f.title)).not.toContain("训练完成不到一半");
+
+    const next = await ensureReview("2026-12-07");
+    expect(next.stats.workoutsPlanned).toBe(4);
+  });
+
+  it("judges a past week against the plan of that week, not one generated later", async () => {
+    await seed();
+    // A new two-day plan generated in the next week replaces the four-day one.
+    await replaceActivePlan({ ...plan, startedAt: new Date(2026, 11, 8, 9, 0).getTime(), days: plan.days.slice(0, 2) });
+
+    expect((await ensureReview(WEEK)).stats.workoutsPlanned).toBe(4);
+    // In the week of the change, only the new plan's days from its start on count: Monday was before it, Tuesday counts.
+    expect((await ensureReview("2026-12-07")).stats.workoutsPlanned).toBe(1);
+  });
+});

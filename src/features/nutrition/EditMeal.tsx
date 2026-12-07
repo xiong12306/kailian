@@ -56,7 +56,7 @@ export function EditMeal({ meal, onDone }: { meal: Meal; onDone: () => void }) {
         <Button size="lg" block disabled={busy || (!fromTable && draft.name.trim() === "")} onClick={save}>
           保存修改
         </Button>
-        <Button variant="ghost" size="lg" block className="border-transparent text-bad!" disabled={busy} onClick={remove}>
+        <Button variant="ghost" size="lg" block className="border-transparent text-bad" disabled={busy} onClick={remove}>
           删除这一餐
         </Button>
       </div>

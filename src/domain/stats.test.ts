@@ -65,6 +65,26 @@ describe("weekStats", () => {
     expect(s).toEqual({ weekStart: "2026-12-07", workoutsDone: 0, workoutsPlanned: 0, volumeKg: 0, sportMinutes: 0, daysWithMeals: 0 });
   });
 
+  it("counts only plan days on or after the day the person started", () => {
+    const base = { weekStart: "2026-12-07", plan, workouts: [], sets: [], activities: [], meals: [], bodyLogs: [] };
+    // Onboarded on Wednesday: Thursday and Friday are left of the Mon/Tue/Thu/Fri plan.
+    expect(weekStats({ ...base, since: "2026-12-09" }).workoutsPlanned).toBe(2);
+    // Starting on a training day counts that day.
+    expect(weekStats({ ...base, since: "2026-12-08" }).workoutsPlanned).toBe(3);
+    expect(weekStats({ ...base, since: "2026-12-01" }).workoutsPlanned).toBe(4);
+    // A week entirely before the start plans nothing.
+    expect(weekStats({ ...base, since: "2026-12-14" }).workoutsPlanned).toBe(0);
+  });
+
+  it("counts only plan days on or after the plan started", () => {
+    const base = { weekStart: "2026-12-07", workouts: [], sets: [], activities: [], meals: [], bodyLogs: [] };
+    const thursday = new Date(2026, 11, 10, 18, 30).getTime();
+    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday } }).workoutsPlanned).toBe(2);
+    // The later of the two start days applies.
+    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday }, since: "2026-12-11" }).workoutsPlanned).toBe(1);
+    expect(weekStats({ ...base, plan: { ...plan, startedAt: thursday }, since: "2026-12-01" }).workoutsPlanned).toBe(2);
+  });
+
   it("rejects a weekStart that is not a Monday", () => {
     expect(() => weekStats({ weekStart: "2026-12-08", workouts: [], sets: [], activities: [], meals: [], bodyLogs: [] })).toThrow();
   });

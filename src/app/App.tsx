@@ -14,6 +14,7 @@ import NutritionPage from "../features/nutrition/NutritionPage";
 import MePage from "../features/settings/MePage";
 import SettingsPage from "../features/settings/SettingsPage";
 import PlanPage from "../features/settings/PlanPage";
+import ProfilePage from "../features/settings/ProfilePage";
 import BodyPage from "../features/body/BodyPage";
 import ReviewPage from "../features/review/ReviewPage";
 import FormPage from "../features/form/FormPage";
@@ -66,6 +67,7 @@ function AppRoutes() {
           <Route path="/me/form" element={<FormPage />} />
           <Route path="/me/settings" element={<SettingsPage />} />
           <Route path="/me/plan" element={<PlanPage />} />
+          <Route path="/me/profile" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

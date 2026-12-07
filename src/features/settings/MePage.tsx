@@ -26,6 +26,7 @@ export default function MePage() {
         <Row title="每周复盘" to="/me/review" />
         <Row title="动作检查" to="/me/form" />
         <Row title="我的计划" detail={plan?.name} to="/me/plan" />
+        <Row title="编辑资料" to="/me/profile" />
         <Row title="设置" to="/me/settings" />
       </List>
     </Page>

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { BodyLog, Day } from "../../domain/types";
-import { Button, Chip, ErrorNote, NumberInput, Sheet, useToast } from "../../ui";
+import { Button, Chip, ErrorNote, Field, NumberInput, Sheet, useToast } from "../../ui";
 import { logWeight } from "./data";
 
 export interface WeightSheetProps {
@@ -47,9 +47,9 @@ function WeightForm({ onClose, day, current, lastWeightKg, lastWaistCm }: Weight
 
   return (
     <div className="flex flex-col gap-6">
-      <Measure label="体重" hint="早上起床、空腹、上完厕所后称，最能看出趋势">
+      <Field label="体重" hint="早上起床、空腹、上完厕所后称，最能看出趋势">
         <NumberInput label="体重" value={weight} onChange={setWeight} step={0.1} min={20} max={300} unit="kg" />
-      </Measure>
+      </Field>
       <div className="flex flex-col gap-4">
         <div>
           <Chip selected={withWaist} onClick={() => setWithWaist(!withWaist)}>
@@ -57,26 +57,15 @@ function WeightForm({ onClose, day, current, lastWeightKg, lastWaistCm }: Weight
           </Chip>
         </div>
         {withWaist && (
-          <Measure label="腰围" hint="软尺绕肚脐一圈，呼气后读数">
+          <Field label="腰围" hint="软尺绕肚脐一圈，呼气后读数">
             <NumberInput label="腰围" value={waist} onChange={setWaist} step={0.5} min={30} max={200} unit="cm" />
-          </Measure>
+          </Field>
         )}
       </div>
       {error !== null && <ErrorNote error={error} title="保存失败" />}
       <Button size="lg" block disabled={saving} onClick={save}>
         {saving ? "正在保存" : "保存体重"}
       </Button>
-    </div>
-  );
-}
-
-/** Like Field, but not a <label>: a label around NumberInput would forward taps on the hint to its minus button. */
-function Measure({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
-  return (
-    <div>
-      <div className="mb-2 text-[13px] text-soft">{label}</div>
-      {children}
-      <div className="mt-1.5 text-[13px] text-soft">{hint}</div>
     </div>
   );
 }

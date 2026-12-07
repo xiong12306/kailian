@@ -95,7 +95,7 @@ export function PhotoEstimate({ settings, saving, onSave }: PhotoEstimateProps) 
             <Button size="lg" block disabled={saving || state.draft.name.trim() === ""} onClick={() => onSave(state.draft)}>
               记下这一餐
             </Button>
-            <Button variant="ghost" size="lg" block className="border-transparent text-soft!" onClick={() => setState({ step: "idle" })}>
+            <Button variant="ghost" size="lg" block className="border-transparent text-soft" onClick={() => setState({ step: "idle" })}>
               换一张照片
             </Button>
           </div>

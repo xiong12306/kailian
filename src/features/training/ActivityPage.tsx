@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { db, useProfile } from "../../db";
+import { db, useLive, useProfile } from "../../db";
 import { activityKcal } from "../../domain/activity";
 import { today } from "../../domain/dates";
 import { SPORT_NAMES } from "../../domain/plan";
 import type { Intensity, Profile, SportKind } from "../../domain/types";
 import { Button, Chip, ErrorNote, Field, List, NumberInput, Page, Row, Segmented, Stat, useToast } from "../../ui";
 import { addActivity, deleteActivity, latestWeightKg, shortDay } from "./data";
-import { useLive } from "./useLive";
 
 const KINDS: SportKind[] = ["basketball", "badminton", "running", "hiking", "swimming", "cycling", "other"];
 

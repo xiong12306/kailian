@@ -1,8 +1,8 @@
+import { useLive } from "../../db";
 import { exercise } from "../../domain/exercises";
 import type { Workout } from "../../domain/types";
 import { Button, ErrorNote, List, Page, Row, Stat } from "../../ui";
 import { type Change, loadSummary, setsLine, shortDay } from "./data";
-import { useLive } from "./useLive";
 
 const CHANGE: Record<Change, { label: string; tone: string }> = {
   first: { label: "第一次", tone: "text-soft" },

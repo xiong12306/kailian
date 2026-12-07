@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useSettings } from "../../db";
+import { useLive, useSettings } from "../../db";
 import { addDays, fromDay, today, WEEKDAY_NAMES } from "../../domain/dates";
 import { sumMeals } from "../../domain/nutrition";
 import type { Day, Meal, Targets } from "../../domain/types";
@@ -8,7 +8,6 @@ import { Button, cn, Empty, ErrorNote, List, Page, ProgressBar, ProgressRing, Ro
 import { AddMeal } from "./AddMeal";
 import { activityKcalOn, dailyTargets, mealsOfWeek, mealsOn, weekAverage } from "./data";
 import { EditMeal } from "./EditMeal";
-import { useLive } from "./useLive";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -43,7 +42,8 @@ export default function NutritionPage() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Meal | null>(null);
 
-  if (settings === undefined || target === undefined || view === undefined) return null;
+  const loading = (l: { data: unknown; error: unknown }) => l.data === undefined && l.error === null;
+  if (settings === undefined || loading(target) || loading(view)) return null;
 
   return (
     <Page
@@ -56,26 +56,26 @@ export default function NutritionPage() {
     >
       <DayNav day={day} now={now} onChange={setDay} />
 
-      {!view.ok ? (
+      {view.data === undefined ? (
         <ErrorNote error={view.error} title="读取饮食记录失败" />
       ) : (
         <>
           <Swipe onPrev={() => setDay(addDays(day, -1))} onNext={day < now ? () => setDay(addDays(day, 1)) : undefined}>
-            {target.ok ? (
+            {target.data !== undefined ? (
               <Summary eaten={sumMeals(view.data.meals)} target={target.data.targets} />
             ) : (
               <ErrorNote error={target.error} title="算不出今天的目标" />
             )}
           </Swipe>
 
-          {(view.data.burned > 0 || (target.ok && target.data.reason)) && (
+          {(view.data.burned > 0 || target.data?.reason) && (
             <div className="mt-6 flex flex-col gap-1 text-[13px] leading-relaxed text-soft">
               {view.data.burned > 0 && (
                 <p>
                   {day === now ? "今天" : "这天"}运动消耗约 <span className="num">{view.data.burned}</span> 千卡，目标没有算进去
                 </p>
               )}
-              {target.ok && target.data.reason && <p>{target.data.reason}</p>}
+              {target.data?.reason && <p>{target.data.reason}</p>}
             </div>
           )}
 

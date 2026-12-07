@@ -20,6 +20,10 @@ export interface LineChartProps {
 const W = 320;
 const PAD = { top: 12, right: 8, bottom: 22, left: 8 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Gap between the top padding and the highest value, px. */
+const PLOT_TOP = 6;
+/** Band above the axis kept free for the "最低" label, px. */
+const PLOT_BOTTOM = 18;
 
 function fmt(n: number): string {
   return String(Number(n.toFixed(1)));
@@ -44,14 +48,14 @@ export function LineChart({ points, trend = [], target, unit = "", height = 160,
     lo -= 0.5;
     hi += 0.5;
   }
-  const padY = (hi - lo) * 0.12;
-  lo -= padY;
-  hi += padY;
 
   const innerW = W - PAD.left - PAD.right;
-  const innerH = height - PAD.top - PAD.bottom;
+  // The lowest value (data or target) is drawn PLOT_BOTTOM px above the axis, leaving a band for the "最低" label,
+  // so neither a data point nor the target line ever runs through it.
+  const yTop = PAD.top + PLOT_TOP;
+  const yBottom = height - PAD.bottom - PLOT_BOTTOM;
   const px = (x: string) => PAD.left + (x1 === x0 ? innerW / 2 : ((xKey(x) - x0) / (x1 - x0)) * innerW);
-  const py = (y: number) => PAD.top + (1 - (y - lo) / (hi - lo)) * innerH;
+  const py = (y: number) => yTop + (1 - (y - lo) / (hi - lo)) * (yBottom - yTop);
   const path = (ps: ChartPoint[]) => ps.map((p, i) => `${i === 0 ? "M" : "L"}${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join("");
 
   const shortX = (x: string) => (byDate ? `${Number(x.slice(5, 7))}月${Number(x.slice(8, 10))}日` : x);

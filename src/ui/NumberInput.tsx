@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { cn } from "./cn";
+import { useFieldIds } from "./fieldContext";
 
 export interface NumberInputProps {
   value: number;
   onChange: (value: number) => void;
-  /** Amount the − and + buttons move by; its decimals set the display precision. */
+  /** Amount the − and + buttons move by. */
   step?: number;
+  /**
+   * Decimal places kept for typed values and shown; never fewer than the decimals of `step`.
+   * Set it when typing may be finer than the buttons, e.g. `step={2} decimals={1}` for dumbbell kg.
+   */
+  decimals?: number;
   min?: number;
   max?: number;
   unit?: string;
@@ -20,16 +26,25 @@ function decimalsOf(step: number): number {
   return dot === -1 ? 0 : s.length - dot - 1;
 }
 
-/** A big numeral with − and + buttons. Typing is allowed; the value is clamped to min/max on blur. */
-export function NumberInput({ value, onChange, step = 1, min, max, unit, label, size = "lg" }: NumberInputProps) {
-  const decimals = decimalsOf(step);
-  const format = (n: number) => String(Number(n.toFixed(decimals)));
+/** Rounds to `decimals` places and drops float noise. */
+function roundTo(n: number, decimals: number): number {
+  return Number(n.toFixed(decimals));
+}
+
+/**
+ * A big numeral with − and + buttons. Typing is allowed; on blur the typed value is rounded to `decimals`
+ * and clamped to min/max. Inside a Field the hint describes the input.
+ */
+export function NumberInput({ value, onChange, step = 1, decimals: decimalsProp, min, max, unit, label, size = "lg" }: NumberInputProps) {
+  const field = useFieldIds();
+  const decimals = Math.max(decimalsProp ?? 0, decimalsOf(step));
+  const format = (n: number) => String(roundTo(n, decimals));
   // While typing, the box shows the raw draft; otherwise it shows the value.
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? format(value);
 
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
-  const bump = (dir: 1 | -1) => onChange(clamp(Number((value + dir * step).toFixed(decimals))));
+  const bump = (dir: 1 | -1) => onChange(clamp(roundTo(value + dir * step, decimals)));
 
   const commit = () => {
     const text = draft ?? "";
@@ -37,7 +52,7 @@ export function NumberInput({ value, onChange, step = 1, min, max, unit, label, 
     const n = Number(text);
     // An empty or unparsable entry leaves the value as it was.
     if (text.trim() === "" || Number.isNaN(n)) return;
-    onChange(clamp(n));
+    onChange(clamp(roundTo(n, decimals)));
   };
 
   const big = size === "lg";
@@ -62,6 +77,7 @@ export function NumberInput({ value, onChange, step = 1, min, max, unit, label, 
       <div className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
         <input
           aria-label={label}
+          aria-describedby={field?.hintId}
           inputMode={decimals > 0 ? "decimal" : "numeric"}
           value={shown}
           onFocus={(e) => {

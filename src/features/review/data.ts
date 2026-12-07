@@ -1,10 +1,10 @@
-import { activePlan, db, getProfile } from "../../db";
+import { db, getProfile } from "../../db";
 import { chat } from "../../domain/ai";
-import { addDays, fromDay, weekdayOf } from "../../domain/dates";
+import { addDays, fromDay, toDay, weekdayOf } from "../../domain/dates";
 import { targets } from "../../domain/nutrition";
 import { reviewFindings, reviewPrompt } from "../../domain/review";
 import { movingAverage, weekStats } from "../../domain/stats";
-import type { Day, Profile, Review, Settings, Targets, WeekStats } from "../../domain/types";
+import type { Day, Plan, Profile, Review, Settings, Targets, WeekStats } from "../../domain/types";
 
 const SOURCE_TABLES = [db.profile, db.plans, db.workouts, db.sets, db.activities, db.meals, db.bodyLogs];
 
@@ -26,6 +26,17 @@ async function weekTargets(profile: Profile, weekStart: Day): Promise<Targets> {
   return targets(profile, weight, fromDay(weekStart).getFullYear());
 }
 
+/**
+ * The plan the person followed that week: the latest one started on or before the week's last day.
+ * Older plans stay in the table when a plan is replaced, so past weeks keep being judged against their own plan.
+ */
+async function planForWeek(weekEnd: Day): Promise<Plan | undefined> {
+  const plans = await db.plans.toArray();
+  return plans
+    .filter((p) => toDay(new Date(p.startedAt)) <= weekEnd)
+    .reduce<Plan | undefined>((latest, p) => (latest === undefined || p.startedAt > latest.startedAt ? p : latest), undefined);
+}
+
 /** Reads the week's records and computes its stats and findings. Does not store anything. */
 export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" | "aiText">> {
   checkMonday(weekStart);
@@ -35,7 +46,9 @@ export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" |
   const ids = workouts.map((w) => w.id).filter((id): id is number => id !== undefined);
   const stats: WeekStats = weekStats({
     weekStart,
-    plan: (await activePlan()) ?? undefined,
+    plan: await planForWeek(weekEnd),
+    // The week someone onboards counts only the plan days from that day on.
+    since: toDay(new Date(profile.createdAt)),
     workouts,
     sets: await db.sets.where("workoutId").anyOf(ids).toArray(),
     activities: await db.activities.where("date").between(weekStart, weekEnd, true, true).toArray(),

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLive } from "../../db";
 import type { Day, Food, Meal, Settings } from "../../domain/types";
 import { Button, ErrorNote, Segmented, useToast } from "../../ui";
 import { addMeal, mealAt, mealFromFood, recentTableMeals } from "./data";
@@ -6,7 +7,6 @@ import { FocusAnchor } from "./FocusAnchor";
 import { FoodPicker } from "./FoodPicker";
 import { EMPTY_DRAFT, MacroForm, ServingsForm, type MealDraft } from "./MealForms";
 import { aiConfigured, PhotoEstimate } from "./PhotoEstimate";
-import { useLive } from "./useLive";
 
 type Mode = "table" | "photo" | "manual";
 
@@ -53,7 +53,7 @@ export function AddMeal({ day, settings, onDone }: AddMealProps) {
           <Button size="lg" block disabled={saving} onClick={() => save({ ...mealFromFood(picked.food, picked.servings), source: "table" })}>
             记下这一餐
           </Button>
-          <Button variant="ghost" size="lg" block className="border-transparent text-soft!" onClick={() => setPicked(null)}>
+          <Button variant="ghost" size="lg" block className="border-transparent text-soft" onClick={() => setPicked(null)}>
             换一个食物
           </Button>
         </div>
@@ -79,7 +79,7 @@ export function AddMeal({ day, settings, onDone }: AddMealProps) {
       </div>
 
       {mode === "table" &&
-        (recent === undefined ? null : recent.ok ? (
+        (recent.data === undefined && recent.error === null ? null : recent.data !== undefined ? (
           <FoodPicker
             recentMeals={recent.data}
             onPick={(food) => setPicked({ food, servings: 1 })}

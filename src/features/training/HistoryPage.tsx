@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { db } from "../../db";
+import { db, useLive } from "../../db";
 import { exercise } from "../../domain/exercises";
 import type { SetLog, Workout } from "../../domain/types";
 import { Button, Empty, ErrorNote, List, Page, Row, Sheet, useToast } from "../../ui";
 import { deleteWorkout, exerciseOrder, setsLine, setsOf, shortDay } from "./data";
-import { useLive } from "./useLive";
 
 export default function HistoryPage() {
   const toast = useToast();

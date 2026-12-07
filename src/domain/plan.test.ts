@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, COMPOUND_IDS, PHASE_NAMES, SPORT_NAMES } from "./plan";
+import { buildPlan, COMPOUND_IDS, PHASE_NAMES, planItemFor, SPORT_NAMES } from "./plan";
 import { exercise } from "./exercises";
 import type { Profile, Weekday } from "./types";
 
@@ -95,5 +95,15 @@ describe("buildPlan", () => {
     expect(PHASE_NAMES.cut).toBe("减脂");
     expect(Object.keys(PHASE_NAMES)).toHaveLength(3);
     expect(Object.keys(SPORT_NAMES)).toHaveLength(7);
+  });
+});
+
+describe("planItemFor", () => {
+  it("gives compound lifts heavier, longer-rest sets than isolation lifts", () => {
+    expect(planItemFor("dumbbell-bench-press")).toEqual({ exerciseId: "dumbbell-bench-press", sets: 3, repMin: 6, repMax: 10, restSec: 150 });
+    expect(planItemFor("cable-fly")).toEqual({ exerciseId: "cable-fly", sets: 3, repMin: 10, repMax: 15, restSec: 75 });
+  });
+  it("throws for a lift it does not know", () => {
+    expect(() => planItemFor("no-such-lift")).toThrow();
   });
 });

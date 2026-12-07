@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { db, useActivePlan, useProfile } from "../../db";
+import { db, useActivePlan, useLive, useProfile } from "../../db";
 import { addDays, fromDay, today, weekdayOf, weekStart, WEEKDAY_NAMES } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
 import { SPORT_NAMES } from "../../domain/plan";
 import type { Day, PlanDay, Profile, SportKind } from "../../domain/types";
 import { Button, cn, Empty, ErrorNote, List, Page, Row, Sheet } from "../../ui";
 import { startWorkout } from "./data";
-import { useLive } from "./useLive";
 
 interface WeekCell {
   day: Day;

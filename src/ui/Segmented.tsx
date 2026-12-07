@@ -1,4 +1,5 @@
 import { cn } from "./cn";
+import { useFieldIds } from "./fieldContext";
 
 export interface SegmentedProps<T extends string | number> {
   options: { value: T; label: string }[];
@@ -10,8 +11,9 @@ export interface SegmentedProps<T extends string | number> {
 
 /** Pick one of a few options, shown side by side. */
 export function Segmented<T extends string | number>({ options, value, onChange, label }: SegmentedProps<T>) {
+  const field = useFieldIds();
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-[14px] border border-line p-1">
+    <div role="radiogroup" aria-label={label} aria-describedby={field?.hintId} className="flex rounded-[14px] border border-line p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (

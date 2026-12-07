@@ -1,4 +1,4 @@
-import { addDays, weekdayOf } from "./dates";
+import { addDays, toDay, weekdayOf } from "./dates";
 import type { Activity, BodyLog, Day, Meal, Plan, SetLog, WeekStats, Workout } from "./types";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -11,10 +11,23 @@ export function movingAverage(logs: BodyLog[], day: Day, window = 7): number | u
   return weights.reduce((a, b) => a + b, 0) / weights.length;
 }
 
+/**
+ * Plan days that fall in the week on or after both `since` and the day the plan started:
+ * a person who joined or changed plans mid-week is judged only against the days they had.
+ */
+export function plannedDaysInWeek(weekStart: Day, plan: Plan, since?: Day): number {
+  const planStart = toDay(new Date(plan.startedAt));
+  const from = since !== undefined && since > planStart ? since : planStart;
+  return plan.days.filter((d) => addDays(weekStart, (d.weekday + 6) % 7) >= from).length;
+}
+
 export function weekStats(input: {
-  weekStart: Day; plan?: Plan; workouts: Workout[]; sets: SetLog[]; activities: Activity[]; meals: Meal[]; bodyLogs: BodyLog[];
+  weekStart: Day; plan?: Plan;
+  /** First day that counts, usually the day the profile was created. Plan days before it are not planned. */
+  since?: Day;
+  workouts: Workout[]; sets: SetLog[]; activities: Activity[]; meals: Meal[]; bodyLogs: BodyLog[];
 }): WeekStats {
-  const { weekStart, plan, workouts, sets, activities, meals, bodyLogs } = input;
+  const { weekStart, plan, since, workouts, sets, activities, meals, bodyLogs } = input;
   if (weekdayOf(weekStart) !== 1) throw new Error(`weekStart ${weekStart} is not a Monday`);
   const weekEnd = addDays(weekStart, 6);
   const inWeek = (d: Day) => d >= weekStart && d <= weekEnd;
@@ -35,7 +48,7 @@ export function weekStats(input: {
   const stats: WeekStats = {
     weekStart,
     workoutsDone: weekWorkouts.filter((w) => w.finishedAt !== undefined).length,
-    workoutsPlanned: plan ? plan.days.length : 0,
+    workoutsPlanned: plan ? plannedDaysInWeek(weekStart, plan, since) : 0,
     volumeKg: Math.round(volumeKg),
     sportMinutes: activities.filter((a) => inWeek(a.date)).reduce((sum, a) => sum + a.minutes, 0),
     daysWithMeals: days.length,

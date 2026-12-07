@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { db, useActivePlan } from "../../db";
+import { db, useActivePlan, useLive } from "../../db";
 import { EXERCISES, exercise } from "../../domain/exercises";
 import { nextTarget } from "../../domain/progression";
 import type { Exercise, PlanDay, PlanItem, SetLog, Workout } from "../../domain/types";
@@ -26,7 +26,7 @@ import {
 import { ExerciseNotes } from "./ExerciseNotes";
 import { EQUIPMENT_NAMES } from "./names";
 import { WorkoutSummaryView } from "./WorkoutSummaryView";
-import { useLive, useNow } from "./useLive";
+import { useNow } from "./useNow";
 
 export default function WorkoutPage() {
   const { id: param } = useParams();
@@ -463,7 +463,7 @@ function SetRow({ no, set, ex, selected, canDelete, checkDisabled, onSelect, onT
           {ex.stepKg > 0 && (
             <div>
               <div className="mb-1 text-[13px] text-soft">{bodyweight ? "额外加重，0 就是只用自重" : "重量，改了之后后面几组跟着变"}</div>
-              <NumberInput label={`第 ${no} 组重量`} value={set.weightKg} onChange={onWeight} step={ex.stepKg} min={0} max={500} unit="kg" />
+              <NumberInput label={`第 ${no} 组重量`} value={set.weightKg} onChange={onWeight} step={ex.stepKg} decimals={1} min={0} max={500} unit="kg" />
             </div>
           )}
           <div>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 /**
  * A Dexie live query that hands back its error instead of throwing during render, so pages can show ErrorNote.
- * `data` is undefined while loading.
+ * Loading: data undefined and error null. Failed: data undefined and error set. Results of earlier deps never show under new deps.
  */
 export function useLive<T>(query: () => Promise<T>, deps: readonly unknown[]): { data: T | undefined; error: unknown } {
   const [state, setState] = useState<{ deps: readonly unknown[]; data: T | undefined; error: unknown }>({ deps, data: undefined, error: null });
@@ -19,14 +19,4 @@ export function useLive<T>(query: () => Promise<T>, deps: readonly unknown[]): {
   // Results of a previous query must not show up under new deps.
   const fresh = state.deps.length === deps.length && state.deps.every((d, i) => Object.is(d, deps[i]));
   return fresh ? { data: state.data, error: state.error } : { data: undefined, error: null };
-}
-
-/** The current time, updated every `ms`. */
-export function useNow(ms = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), ms);
-    return () => window.clearInterval(t);
-  }, [ms]);
-  return now;
 }

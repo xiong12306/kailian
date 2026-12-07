@@ -1,12 +1,11 @@
 import { useParams } from "react-router-dom";
-import { db } from "../../db";
+import { db, useLive } from "../../db";
 import { exercise } from "../../domain/exercises";
 import type { Exercise, SetLog } from "../../domain/types";
 import { Button, ErrorNote, LineChart, Page, Stat } from "../../ui";
 import { bestOf, exerciseHistory, fmtKg, isBodyweight, loadLabel, shortDay } from "./data";
 import { ExerciseNotes } from "./ExerciseNotes";
 import { muscleLine } from "./names";
-import { useLive } from "./useLive";
 
 function findExercise(id: string | undefined): { ex: Exercise } | { error: unknown } {
   try {
