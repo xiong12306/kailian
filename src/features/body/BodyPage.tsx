@@ -76,7 +76,7 @@ function Summary({ profile, logs, day }: { profile: Profile; logs: BodyLog[]; da
         label={thisWeek > 0 ? `7 天平均，最近 7 天称了 ${thisWeek} 次` : "最近 7 天没有称，这是之前的平均"}
       />
       <div className="grid grid-cols-2 gap-4">
-        <Stat size="md" value={signed1(fromStart)} unit="kg" label={`比开始时的 ${fmt1(profile.startWeightKg)}kg`} />
+        <Stat size="md" value={signed1(fromStart)} unit="kg" label={`相比开始时的 ${fmt1(profile.startWeightKg)}kg`} />
         {toGoal !== undefined && profile.goalWeightKg !== undefined && (
           <Stat
             size="md"

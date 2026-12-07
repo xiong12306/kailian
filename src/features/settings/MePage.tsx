@@ -19,7 +19,7 @@ export default function MePage() {
     <Page title={profile.name}>
       <div className="mb-8 grid grid-cols-2 gap-4">
         <Stat size="md" value={PHASE_NAMES[profile.phase]} label="当前阶段" />
-        <Stat size="md" value={weeksSince(profile.createdAt)} unit="周" label="已坚持" />
+        <Stat size="md" value={`第 ${weeksSince(profile.createdAt)}`} unit="周" label="坚持中" />
       </div>
       <List>
         <Row title="身体记录" to="/me/body" />

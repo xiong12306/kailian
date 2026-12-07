@@ -101,9 +101,9 @@ export function statusLine(state: TodayState, day: Day): { title: string; sub?: 
     case "no-plan":
       return { title: "还没有训练计划", sub: "按你的资料生成一份，就知道每天练什么了" };
     case "open":
-      return { title: `今天的${state.workout.name}还没练完`, sub: "接着上次的进度继续" };
+      return { title: `今天的 ${state.workout.name} 还没练完`, sub: "接着上次的进度继续" };
     case "done":
-      return { title: `今天练过${state.workouts.map((w) => w.name).join("、")}了`, sub: nextLine(state.next, day) };
+      return { title: `今天练过 ${state.workouts.map((w) => w.name).join("、")} 了`, sub: nextLine(state.next, day) };
     case "train": {
       const parts = [`${state.planDay.items.length} 个动作`];
       if (state.sports.length > 0) parts.push(`另有${state.sports.map((s) => SPORT_NOUNS[s]).join("、")}`);

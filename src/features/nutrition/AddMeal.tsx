@@ -63,7 +63,7 @@ export function AddMeal({ day, settings, onDone }: AddMealProps) {
   }
 
   return (
-    <div>
+    <div className="min-h-[62dvh]">
       <FocusAnchor />
       <div className="mb-4">
         <Segmented

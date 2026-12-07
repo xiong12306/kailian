@@ -26,7 +26,7 @@ export function nextTarget(item: PlanItem, ex: Exercise, history: SetLog[][]): {
   if (item.exerciseId !== ex.id) throw new Error(`Plan item "${item.exerciseId}" does not match exercise "${ex.id}"`);
   const sessions = history.filter((s) => s.length > 0).map(summarise);
   if (sessions.length === 0) {
-    return { weightKg: 0, reps: item.repMin, reason: `第一次做，选一个能做 ${item.repMax} 次、还剩两三次余力的重量` };
+    return { weightKg: 0, reps: item.repMin, reason: `第一次做，选一个做完 ${item.repMin} 次还剩两三次余力的重量` };
   }
 
   const last = sessions[0];

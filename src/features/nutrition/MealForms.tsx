@@ -26,7 +26,7 @@ export function ServingsForm({ food, servings, onChange }: { food: Food; serving
     <div className="flex flex-col gap-6">
       <div>
         <div className="text-[20px] font-semibold text-ink">{food.name}</div>
-        <div className="mt-0.5 text-[13px] text-soft">一份是{food.serving}</div>
+        <div className="mt-0.5 text-[13px] text-soft">一份是 {food.serving}</div>
       </div>
       <NumberInput label="份数" value={servings} onChange={onChange} step={0.5} min={0.5} max={20} unit="份" />
       <Stat

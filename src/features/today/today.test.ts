@@ -73,13 +73,13 @@ describe("todayState", () => {
   it("continues an unfinished workout before anything else", () => {
     const s = todayState({ day: "2026-12-12", plan: null, profile, todayWorkouts: [workout("2026-12-12", false)] });
     expect(s.kind).toBe("open");
-    expect(statusLine(s, "2026-12-12").title).toBe("今天的上肢 A还没练完");
+    expect(statusLine(s, "2026-12-12").title).toBe("今天的 上肢 A 还没练完");
   });
 
   it("says today is done after a finished workout, with the next one", () => {
     const s = todayState({ day: "2026-12-07", plan, profile, todayWorkouts: [workout("2026-12-07", true)] });
     expect(s.kind).toBe("done");
-    expect(statusLine(s, "2026-12-07")).toEqual({ title: "今天练过上肢 A了", sub: "下一次训练是明天的下肢 A" });
+    expect(statusLine(s, "2026-12-07")).toEqual({ title: "今天练过 上肢 A 了", sub: "下一次训练是明天的下肢 A" });
   });
 
   it("plays sport on a sport day without lifting", () => {
