@@ -83,7 +83,7 @@ src/features/today                  任务 G
 - `review.ts`：`reviewFindings(stats: WeekStats, profile: Profile, targets: Targets): Finding[]`（规则判断：训练完成率、蛋白质是否达标、热量偏差、体重变化是否在合理区间、运动量；每条有标题和一句建议，最多 6 条）、`reviewPrompt(stats, findings, profile, targets): string`（给大模型的中文提示词，要求它用不超过 150 字、三段以内给出下周的调整建议）。
 - `ai.ts`：`chat(settings: Settings, messages: { role: "system" | "user"; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] }[], opts?: { json?: boolean }): Promise<string>`。POST 到 `${aiBaseUrl}/chat/completions`，带 `Authorization: Bearer`。`aiBaseUrl` 或 `aiKey` 为空时抛 `AiNotConfigured`（导出这个错误类）。非 2xx 时抛出带状态码和响应正文的错误。`estimateMeal(settings, imageDataUrl: string): Promise<Omit<Meal, "id" | "date" | "at" | "source">>`：让模型返回 JSON `{name,kcal,proteinG,carbG,fatG}`，解析并校验数字。
 
-**Tests（每个文件都要有，关键断言）：** 4 天计划是上下肢分化且下肢日避开篮球日；`nextTarget` 的四种情况；75kg、175cm、28 岁男性的 BMR 为 1699（四舍五入）；减脂目标小于 TDEE；`adjustKcal` 三种方向；`weekStats` 的各项求和；`weekStart("2026-12-09")` 为 `"2026-12-07"`；`chat` 未配置时抛 `AiNotConfigured`（用 `vi.stubGlobal("fetch")` 测请求格式）。
+**Tests（每个文件都要有，关键断言）：** 4 天计划是上下肢分化且下肢日避开篮球日；`nextTarget` 的四种情况；75kg、175cm、28 岁男性的 BMR 为 1709（四舍五入）；减脂目标小于 TDEE；`adjustKcal` 三种方向；`weekStats` 的各项求和；`weekStart("2026-12-09")` 为 `"2026-12-07"`；`chat` 未配置时抛 `AiNotConfigured`（用 `vi.stubGlobal("fetch")` 测请求格式）。
 
 ---
 
