@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { demoUrl } from "../../domain/demos";
+import { demoCredit, demoUrl } from "../../domain/demos";
 import type { Exercise } from "../../domain/types";
 
 /** The looping demo of a lift. The GIFs are drawn on white, so they sit on a white card in both themes. */
-function Demo({ name, src }: { name: string; src: string }) {
+function Demo({ name, src, credit }: { name: string; src: string; credit: { name: string; url: string } | null }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <p className="text-[14px] text-soft">动作演示没加载出来，联网后再打开这一页。</p>;
   return (
@@ -16,9 +16,11 @@ function Demo({ name, src }: { name: string; src: string }) {
         crossOrigin="anonymous"
         onError={() => setFailed(true)}
       />
-      <figcaption className="self-end text-[11px] text-neutral-400">
-        <a href="https://gymvisual.com/" target="_blank" rel="noreferrer">© Gym visual</a>
-      </figcaption>
+      {credit && (
+        <figcaption className="self-end text-[11px] text-neutral-400">
+          <a href={credit.url} target="_blank" rel="noreferrer">{credit.name}</a>
+        </figcaption>
+      )}
     </figure>
   );
 }
@@ -28,7 +30,7 @@ export function ExerciseNotes({ ex }: { ex: Exercise }) {
   const demo = demoUrl(ex.id);
   return (
     <div className="flex flex-col gap-6">
-      {demo && <Demo key={ex.id} name={ex.name} src={demo} />}
+      {demo && <Demo key={ex.id} name={ex.name} src={demo} credit={demoCredit(ex.id)} />}
       <section>
         <h3 className="mb-2 text-[13px] text-soft">要点</h3>
         <ol className="flex flex-col gap-2.5">

@@ -32,7 +32,7 @@ describe("LibraryPage", () => {
     open();
     expect(screen.getByRole("img", { name: "杠铃深蹲的动作图" }).getAttribute("src")).toContain("/images/0043-qXTaZnJ.jpg");
     const imgs = screen.getAllByRole("img");
-    expect(imgs).toHaveLength(EXERCISES.length - 1);
+    expect(imgs).toHaveLength(EXERCISES.length);
     for (const img of imgs) expect(img.getAttribute("src")).not.toMatch(/\.gif$/);
   });
 

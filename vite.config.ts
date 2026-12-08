@@ -41,7 +41,7 @@ export default defineConfig({
       },
       workbox: {
         // The app shell: code, styles, the page, icons and the woff2 display font (no browser here needs the .woff).
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,jpg,webp,woff2}"],
         // The pose model and its wasm are 20 MB; they are cached at runtime the first time the form check loads them.
         globIgnores: ["mediapipe/**", "models/**"],
         // The Smiley Sans woff2 is about 1.15 MB.

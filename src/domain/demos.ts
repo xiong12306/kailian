@@ -2,7 +2,7 @@
 // the public exercises-dataset repository (pinned to one commit) rather than copied into this one.
 const DATASET = "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/";
 
-/** Exercise id to the dataset's file name. The barbell hip thrust has no match there. */
+/** Exercise id to the dataset's file name. */
 const DEMOS: Record<string, string> = {
   "bench-press": "0025-EIeI8Vf",
   "incline-bench-press": "0047-3TZduzM",
@@ -57,20 +57,31 @@ const DEMOS: Record<string, string> = {
   "pallof-press": "0979-9pa4H5m",
 };
 
+// The dataset has no barbell hip thrust, so that one ships with the app (public/demos): two public-domain
+// photos from free-exercise-db, start and top, alternating.
+const OWN: Record<string, { demo: string; still: string }> = {
+  "hip-thrust": { demo: `${import.meta.env.BASE_URL}demos/hip-thrust.webp`, still: `${import.meta.env.BASE_URL}demos/hip-thrust.jpg` },
+};
+
 const gif = (file: string) => `${DATASET}videos/${file}.gif`;
 const still = (file: string) => `${DATASET}images/${file}.jpg`;
 
-export const DEMO_URLS = Object.values(DEMOS).map(gif);
-export const STILL_URLS = Object.values(DEMOS).map(still);
+export const DEMO_URLS = [...Object.values(DEMOS).map(gif), ...Object.values(OWN).map((o) => o.demo)];
+export const STILL_URLS = [...Object.values(DEMOS).map(still), ...Object.values(OWN).map((o) => o.still)];
 
 /** The looping demo, for the exercise's own page. */
 export function demoUrl(exerciseId: string): string | null {
   const file = DEMOS[exerciseId];
-  return file ? gif(file) : null;
+  return file ? gif(file) : (OWN[exerciseId]?.demo ?? null);
 }
 
 /** A picture that does not move, for lists of many exercises. */
 export function stillUrl(exerciseId: string): string | null {
   const file = DEMOS[exerciseId];
-  return file ? still(file) : null;
+  return file ? still(file) : (OWN[exerciseId]?.still ?? null);
+}
+
+/** Whose picture it is, when it has to be said next to it. */
+export function demoCredit(exerciseId: string): { name: string; url: string } | null {
+  return exerciseId in DEMOS ? { name: "© Gym visual", url: "https://gymvisual.com/" } : null;
 }

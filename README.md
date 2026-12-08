@@ -68,4 +68,4 @@ Vite、React 19、TypeScript、Tailwind CSS 4、React Router（HashRouter）、D
 
 [MIT](LICENSE)
 
-动作演示动图不在本仓库里，也不属于上面的许可：它们 © [Gym visual](https://gymvisual.com/)，运行时从 [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) 加载。
+杠铃臀推的演示（`public/demos`）取自公共领域的 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)。其余动作演示动图不在本仓库里，也不属于上面的许可：它们 © [Gym visual](https://gymvisual.com/)，运行时从 [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) 加载。

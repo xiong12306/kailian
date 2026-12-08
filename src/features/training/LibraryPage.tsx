@@ -27,7 +27,7 @@ function Card({ ex }: { ex: Exercise }) {
             className="h-full w-full object-contain"
           />
         ) : (
-          <span className="text-[13px] text-neutral-400">{still ? "图没加载出来" : "暂无演示"}</span>
+          <span className="text-[13px] text-neutral-400">图没加载出来</span>
         )}
       </div>
       <div className="px-3 py-2.5">

@@ -13,9 +13,9 @@ describe("ExerciseNotes", () => {
     expect(screen.getByRole("link", { name: "© Gym visual" }).getAttribute("href")).toBe("https://gymvisual.com/");
   });
 
-  it("shows no demo for an exercise that has none", () => {
+  it("shows the hip thrust's own demo without the Gym visual credit", () => {
     render(<ExerciseNotes ex={exercise("hip-thrust")} />);
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByRole("img", { name: "杠铃臀推的动作演示" }).getAttribute("src")).toBe("/demos/hip-thrust.webp");
     expect(screen.queryByText("© Gym visual")).toBeNull();
   });
 
