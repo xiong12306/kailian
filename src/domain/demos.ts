@@ -1,9 +1,8 @@
-// Moving demos of each lift: 180×180 GIFs © Gym visual, loaded from the public exercises-dataset
-// repository (pinned to one commit) rather than copied into this one.
-const DEMO_COMMIT = "7455efae41b330c265e7cd4b78dfa848e7ce5ebd";
-export const DEMO_BASE = `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${DEMO_COMMIT}/videos/`;
+// Pictures of each lift: a 180×180 looping GIF and a still of the same size, © Gym visual, loaded from
+// the public exercises-dataset repository (pinned to one commit) rather than copied into this one.
+const DATASET = "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/";
 
-/** Exercise id to the dataset's GIF. The barbell hip thrust has no match there. */
+/** Exercise id to the dataset's file name. The barbell hip thrust has no match there. */
 const DEMOS: Record<string, string> = {
   "bench-press": "0025-EIeI8Vf",
   "incline-bench-press": "0047-3TZduzM",
@@ -58,9 +57,20 @@ const DEMOS: Record<string, string> = {
   "pallof-press": "0979-9pa4H5m",
 };
 
-export const DEMO_URLS = Object.values(DEMOS).map((f) => `${DEMO_BASE}${f}.gif`);
+const gif = (file: string) => `${DATASET}videos/${file}.gif`;
+const still = (file: string) => `${DATASET}images/${file}.jpg`;
 
+export const DEMO_URLS = Object.values(DEMOS).map(gif);
+export const STILL_URLS = Object.values(DEMOS).map(still);
+
+/** The looping demo, for the exercise's own page. */
 export function demoUrl(exerciseId: string): string | null {
   const file = DEMOS[exerciseId];
-  return file ? `${DEMO_BASE}${file}.gif` : null;
+  return file ? gif(file) : null;
+}
+
+/** A picture that does not move, for lists of many exercises. */
+export function stillUrl(exerciseId: string): string | null {
+  const file = DEMOS[exerciseId];
+  return file ? still(file) : null;
 }

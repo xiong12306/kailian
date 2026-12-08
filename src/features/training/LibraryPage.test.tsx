@@ -28,10 +28,12 @@ describe("LibraryPage", () => {
     expect(within(chest).queryByRole("link", { name: /杠铃深蹲/ })).toBeNull();
   });
 
-  it("shows each exercise's moving demo", () => {
+  it("shows a still picture of each exercise, not the moving demo", () => {
     open();
-    expect(screen.getByRole("img", { name: "杠铃深蹲的动作演示" }).getAttribute("src")).toContain("/videos/0043-qXTaZnJ.gif");
-    expect(screen.getAllByRole("img")).toHaveLength(EXERCISES.length - 1);
+    expect(screen.getByRole("img", { name: "杠铃深蹲的动作图" }).getAttribute("src")).toContain("/images/0043-qXTaZnJ.jpg");
+    const imgs = screen.getAllByRole("img");
+    expect(imgs).toHaveLength(EXERCISES.length - 1);
+    for (const img of imgs) expect(img.getAttribute("src")).not.toMatch(/\.gif$/);
   });
 
   it("narrows the list to one muscle, and back to all", () => {

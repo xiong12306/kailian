@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { demoUrl } from "../../domain/demos";
+import { stillUrl } from "../../domain/demos";
 import { EXERCISES } from "../../domain/exercises";
 import type { Exercise, Muscle } from "../../domain/types";
 import { Chip, Page } from "../../ui";
@@ -8,17 +8,17 @@ import { EQUIPMENT_NAMES, MUSCLE_NAMES } from "./names";
 
 const MUSCLES = Object.keys(MUSCLE_NAMES) as Muscle[];
 
-/** One exercise: its demo on a white tile (the GIFs are drawn on white), then its name. */
+/** One exercise: a still picture on a white tile (they are drawn on white), then its name. The demo only plays on its own page. */
 function Card({ ex }: { ex: Exercise }) {
   const [failed, setFailed] = useState(false);
-  const demo = demoUrl(ex.id);
+  const still = stillUrl(ex.id);
   return (
     <Link to={`/training/exercise/${ex.id}`} className="press flex flex-col overflow-hidden rounded-2xl bg-surface">
       <div className="flex aspect-square items-center justify-center bg-white">
-        {demo && !failed ? (
+        {still && !failed ? (
           <img
-            src={demo}
-            alt={`${ex.name}的动作演示`}
+            src={still}
+            alt={`${ex.name}的动作图`}
             width={180}
             height={180}
             loading="lazy"
@@ -27,7 +27,7 @@ function Card({ ex }: { ex: Exercise }) {
             className="h-full w-full object-contain"
           />
         ) : (
-          <span className="text-[13px] text-neutral-400">{demo ? "演示没加载出来" : "暂无演示"}</span>
+          <span className="text-[13px] text-neutral-400">{still ? "图没加载出来" : "暂无演示"}</span>
         )}
       </div>
       <div className="px-3 py-2.5">
@@ -38,7 +38,7 @@ function Card({ ex }: { ex: Exercise }) {
   );
 }
 
-/** Every exercise the app knows, with its demo, to browse and learn from. */
+/** Every exercise the app knows, with a picture, to browse and learn from. */
 export default function LibraryPage() {
   const [only, setOnly] = useState<Muscle | null>(null);
   return (
@@ -60,7 +60,7 @@ export default function LibraryPage() {
         </section>
       ))}
       <p className="text-[12px] text-soft">
-        动图 <a href="https://gymvisual.com/" target="_blank" rel="noreferrer">© Gym visual</a>
+        图片 <a href="https://gymvisual.com/" target="_blank" rel="noreferrer">© Gym visual</a>
       </p>
     </Page>
   );
