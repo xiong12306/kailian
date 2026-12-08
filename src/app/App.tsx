@@ -10,6 +10,7 @@ import TrainingPage from "../features/training/TrainingPage";
 import WorkoutPage from "../features/training/WorkoutPage";
 import HistoryPage from "../features/training/HistoryPage";
 import ExercisePage from "../features/training/ExercisePage";
+import LibraryPage from "../features/training/LibraryPage";
 import ActivityPage from "../features/training/ActivityPage";
 import NutritionPage from "../features/nutrition/NutritionPage";
 import MePage from "../features/settings/MePage";
@@ -59,6 +60,7 @@ function AppRoutes() {
           <Route path="/" element={<TodayPage />} />
           <Route path="/training" element={<TrainingPage />} />
           <Route path="/training/history" element={<HistoryPage />} />
+          <Route path="/training/exercises" element={<LibraryPage />} />
           <Route path="/training/exercise/:id" element={<ExercisePage />} />
           <Route path="/training/activity" element={<ActivityPage />} />
           <Route path="/nutrition" element={<NutritionPage />} />

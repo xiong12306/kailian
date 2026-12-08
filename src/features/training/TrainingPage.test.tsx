@@ -50,4 +50,16 @@ describe("TrainingPage", () => {
     expect(screen.getByRole("link", { name: "继续这次训练" })).toHaveAttribute("href", `/training/workout/${id}`);
     expect(screen.queryByRole("button", { name: "开始今天的训练" })).toBeNull();
   });
+
+  it("leads to the library of all exercises", async () => {
+    await saveProfile(profile);
+    render(
+      <MemoryRouter initialEntries={["/training"]}>
+        <Routes>
+          <Route path="/training" element={<TrainingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("link", { name: /^动作库/ })).toHaveAttribute("href", "/training/exercises");
+  });
 });

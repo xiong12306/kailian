@@ -59,6 +59,7 @@ export default function TrainingPage() {
 
   const entries = (
     <List>
+      <Row title="动作库" sub="所有动作的演示和要点" to="/training/exercises" />
       <Row title="训练历史" to="/training/history" />
       <Row title="记一次运动" sub="篮球、羽毛球、跑步这些" to="/training/activity" />
     </List>
