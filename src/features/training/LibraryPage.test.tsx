@@ -41,7 +41,7 @@ describe("LibraryPage", () => {
 
   it("shows a still picture of each exercise, not the moving demo", () => {
     open();
-    expect(screen.getByRole("img", { name: "杠铃深蹲的动作图" }).getAttribute("src")).toContain("/images/0043-qXTaZnJ.jpg");
+    expect(screen.getByRole("img", { name: "杠铃深蹲的动作图" }).getAttribute("src")).toMatch(/\/squat-peak\.webp$/);
     const imgs = screen.getAllByRole("img");
     expect(imgs).toHaveLength(EXERCISES.length);
     for (const img of imgs) expect(img.getAttribute("src")).not.toMatch(/\.gif$/);

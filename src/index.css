@@ -153,3 +153,7 @@ dialog.sheet[open] > .sheet-panel {
     scroll-behavior: auto !important;
   }
 }
+
+/* The exercise demo: the peak drawing fades in over the start drawing and out again. */
+.demo-peak { animation: demo-peak 2.6s ease-in-out infinite; }
+@keyframes demo-peak { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }

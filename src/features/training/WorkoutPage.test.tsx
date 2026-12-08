@@ -48,7 +48,7 @@ describe("WorkoutPage", () => {
   it("shows a picture of the current exercise that opens its moving demo", async () => {
     const ex = await openWorkout();
     const thumb = await screen.findByRole("button", { name: `看${ex.name}的动作演示` });
-    expect(within(thumb).getByRole("img").getAttribute("src")).toMatch(/\.jpg$/);
+    expect(within(thumb).getByRole("img").getAttribute("src")).toMatch(/-peak\.webp$/);
     expect(screen.queryByRole("img", { name: `${ex.name}的动作演示` })).toBeNull();
     fireEvent.click(thumb);
     expect(screen.getByRole("img", { name: `${ex.name}的动作演示` })).toBeInTheDocument();

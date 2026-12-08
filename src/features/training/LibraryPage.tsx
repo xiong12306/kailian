@@ -64,7 +64,8 @@ export default function LibraryPage() {
         </section>
       ))}
       <p className="text-[12px] text-soft">
-        图片 <a href="https://gymvisual.com/" target="_blank" rel="noreferrer">© Gym visual</a>
+        Exercise data by <a href="https://repdb.co" target="_blank" rel="noreferrer">RepDB (repdb.co)</a>
+        ，动图 <a href="https://gymvisual.com/" target="_blank" rel="noreferrer">© Gym visual</a>
       </p>
     </Page>
   );
