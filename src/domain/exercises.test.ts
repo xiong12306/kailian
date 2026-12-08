@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXERCISES, exercise } from "./exercises";
+import { alternatives, EXERCISES, exercise } from "./exercises";
 import type { Equipment, Muscle } from "./types";
 
 const MUSCLES: Muscle[] = ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "core"];
@@ -40,5 +40,41 @@ describe("exercises", () => {
   it("looks exercises up by id and throws on unknown ids", () => {
     expect(exercise("squat").name).toBe("杠铃深蹲");
     expect(() => exercise("nope")).toThrow(/nope/);
+  });
+
+  describe("alternatives", () => {
+    const ids = (id: string) => alternatives(id).map((e) => e.id);
+
+    it("swaps a deadlift for other hip hinges, not for a hip abduction machine", () => {
+      expect(ids("deadlift")).toEqual(["romanian-deadlift", "back-extension", "hip-thrust"]);
+    });
+
+    it("keeps presses and flyes apart", () => {
+      expect(ids("bench-press")).toContain("dumbbell-bench-press");
+      expect(ids("bench-press")).not.toContain("cable-fly");
+      expect(ids("cable-fly")).toEqual(["pec-deck"]);
+    });
+
+    it("keeps squats, shoulder presses and pulls with their own kind", () => {
+      expect(ids("squat")).not.toContain("leg-extension");
+      expect(ids("overhead-press")).toEqual(["dumbbell-shoulder-press", "machine-shoulder-press"]);
+      expect(ids("lat-pulldown")).not.toContain("back-extension");
+      expect(ids("romanian-deadlift")).not.toContain("lying-leg-curl");
+    });
+
+    it("never offers the exercise itself, and works both ways", () => {
+      for (const e of EXERCISES) {
+        expect(ids(e.id)).not.toContain(e.id);
+        for (const other of ids(e.id)) expect(ids(other)).toContain(e.id);
+      }
+    });
+
+    it("has nothing to offer for the two lifts that are one of a kind", () => {
+      expect(EXERCISES.filter((e) => alternatives(e.id).length === 0).map((e) => e.id).sort()).toEqual(["hip-abduction", "leg-extension"]);
+    });
+
+    it("throws on unknown ids", () => {
+      expect(() => alternatives("nope")).toThrow();
+    });
   });
 });

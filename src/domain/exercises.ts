@@ -332,3 +332,29 @@ export function exercise(id: string): Exercise {
   if (!e) throw new Error(`Unknown exercise "${id}"`);
   return e;
 }
+
+// Lifts that train the same movement and can stand in for one another when the equipment is taken.
+// Sharing a main muscle is not enough: a deadlift and a hip abduction machine both train the glutes.
+const KINDS: string[][] = [
+  ["bench-press", "incline-bench-press", "dumbbell-bench-press", "incline-dumbbell-press", "machine-chest-press", "push-up", "dips"],
+  ["cable-fly", "pec-deck"],
+  ["deadlift", "romanian-deadlift", "back-extension", "hip-thrust"],
+  ["barbell-row", "seated-cable-row", "dumbbell-row", "machine-row"],
+  ["pull-up", "lat-pulldown", "straight-arm-pulldown"],
+  ["overhead-press", "dumbbell-shoulder-press", "machine-shoulder-press"],
+  ["lateral-raise", "cable-lateral-raise"],
+  ["face-pull", "reverse-pec-deck"],
+  ["barbell-curl", "dumbbell-curl", "hammer-curl", "cable-curl"],
+  ["triceps-pushdown", "overhead-triceps-extension", "skull-crusher", "close-grip-bench-press"],
+  ["squat", "goblet-squat", "leg-press", "hack-squat", "bulgarian-split-squat", "walking-lunge"],
+  ["lying-leg-curl", "seated-leg-curl"],
+  ["standing-calf-raise", "seated-calf-raise"],
+  ["hanging-knee-raise", "cable-crunch", "dead-bug", "ab-wheel", "pallof-press"],
+];
+
+/** The lifts that can replace this one, closest kind only. Empty for a lift that is one of a kind. */
+export function alternatives(id: string): Exercise[] {
+  exercise(id);
+  const kind = KINDS.find((k) => k.includes(id)) ?? [];
+  return kind.filter((other) => other !== id).map(exercise);
+}

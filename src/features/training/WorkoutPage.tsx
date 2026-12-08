@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, useActivePlan, useLive } from "../../db";
 import { fromDay, toDay } from "../../domain/dates";
-import { EXERCISES, exercise } from "../../domain/exercises";
+import { alternatives, exercise } from "../../domain/exercises";
 import { nextTarget } from "../../domain/progression";
 import type { Exercise, PlanDay, PlanItem, SetLog, Workout } from "../../domain/types";
 import { Button, cn, Empty, ErrorNote, List, NumberInput, Page, Row, Sheet, useToast } from "../../ui";
@@ -182,7 +182,7 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
     primary = { label: "完成训练", onClick: finish };
   }
 
-  const replacements = EXERCISES.filter((e) => e.primary === ex.primary && e.id !== ex.id && !order.includes(e.id));
+  const replacements = alternatives(ex.id).filter((e) => !order.includes(e.id));
   const canReplace = exSets.every((s) => s.done === 0) && replacements.length > 0;
 
   return (
