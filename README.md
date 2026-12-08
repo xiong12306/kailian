@@ -67,3 +67,5 @@ Vite、React 19、TypeScript、Tailwind CSS 4、React Router（HashRouter）、D
 ## 许可证
 
 [MIT](LICENSE)
+
+动作演示动图不在本仓库里，也不属于上面的许可：它们 © [Gym visual](https://gymvisual.com/)，运行时从 [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) 加载。

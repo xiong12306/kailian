@@ -49,6 +49,12 @@ export default defineConfig({
         // RegExps, not functions: a function would be copied into sw.js as source text and lose BASE.
         runtimeCaching: [
           {
+            // The exercise demos (src/domain/demos.ts). Each URL names one commit, so its file never changes.
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/hasaneyldrm\/exercises-dataset@/,
+            handler: "CacheFirst",
+            options: { cacheName: "exercise-demos", cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern: new RegExp(`^[^?#]*${BASE}mediapipe/`),
             handler: "CacheFirst",
             options: { cacheName: `mediapipe-${MEDIAPIPE_VERSION}`, cacheableResponse: { statuses: [200] } },

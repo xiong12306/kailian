@@ -1,0 +1,66 @@
+// Moving demos of each lift: 180×180 GIFs © Gym visual, loaded from the public exercises-dataset
+// repository (pinned to one commit) rather than copied into this one.
+const DEMO_COMMIT = "7455efae41b330c265e7cd4b78dfa848e7ce5ebd";
+export const DEMO_BASE = `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${DEMO_COMMIT}/videos/`;
+
+/** Exercise id to the dataset's GIF. The barbell hip thrust has no match there. */
+const DEMOS: Record<string, string> = {
+  "bench-press": "0025-EIeI8Vf",
+  "incline-bench-press": "0047-3TZduzM",
+  "dumbbell-bench-press": "0289-SpYC0Kp",
+  "incline-dumbbell-press": "0314-ns0SIbU",
+  "machine-chest-press": "0577-T0yTjgW",
+  "cable-fly": "0227-Pr9Rhf4",
+  "pec-deck": "0596-v3xmPAR",
+  "push-up": "0662-I4hDWkc",
+  "dips": "0251-9WTm7dq",
+  "deadlift": "0032-ila4NZS",
+  "barbell-row": "0027-eZyBC3j",
+  "pull-up": "0652-lBDjFxJ",
+  "lat-pulldown": "0197-qdRxqCj",
+  "seated-cable-row": "0861-fUBheHs",
+  "dumbbell-row": "0292-C0MA9bC",
+  "machine-row": "1350-7I6LNUG",
+  "straight-arm-pulldown": "0238-x69MAlq",
+  "back-extension": "0489-zhMwOwE",
+  "overhead-press": "1456-wdRZISl",
+  "dumbbell-shoulder-press": "0405-znQUdHY",
+  "machine-shoulder-press": "0587-CggQhII",
+  "lateral-raise": "0334-DsgkuIt",
+  "cable-lateral-raise": "0178-goJ6ezq",
+  "face-pull": "0203-wqNPGCg",
+  "reverse-pec-deck": "0602-myfUsKf",
+  "barbell-curl": "0031-25GPyDY",
+  "dumbbell-curl": "0294-NbVPDMW",
+  "hammer-curl": "0313-slDvUAU",
+  "cable-curl": "0868-G08RZcQ",
+  "triceps-pushdown": "0201-3ZflifB",
+  "overhead-triceps-extension": "0194-2IxROQ1",
+  "skull-crusher": "0060-h8LFzo9",
+  "close-grip-bench-press": "0030-J6Dx1Mu",
+  "squat": "0043-qXTaZnJ",
+  "goblet-squat": "1760-yn8yg1r",
+  "leg-press": "0739-10Z2DXU",
+  "hack-squat": "0743-Qa55kX1",
+  "leg-extension": "0585-my33uHU",
+  "bulgarian-split-squat": "0410-qx4fgX7",
+  "walking-lunge": "0336-RRWFUcw",
+  "romanian-deadlift": "0085-wQ2c4XD",
+  "lying-leg-curl": "0586-17lJ1kr",
+  "seated-leg-curl": "0599-Zg3XY7P",
+  "hip-abduction": "0597-CHpahtl",
+  "standing-calf-raise": "0605-ykUOVze",
+  "seated-calf-raise": "0594-bOOdeyc",
+  "hanging-knee-raise": "0472-I3tsCnC",
+  "cable-crunch": "0175-WW95auq",
+  "dead-bug": "0276-iny3m5y",
+  "ab-wheel": "0857-NAgVB3t",
+  "pallof-press": "0979-9pa4H5m",
+};
+
+export const DEMO_URLS = Object.values(DEMOS).map((f) => `${DEMO_BASE}${f}.gif`);
+
+export function demoUrl(exerciseId: string): string | null {
+  const file = DEMOS[exerciseId];
+  return file ? `${DEMO_BASE}${file}.gif` : null;
+}
