@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/smiley-sans/chinese-simplified-400-italic.css";
 import "./index.css";
 import App from "./app/App";
+import { reloadOnUpdate } from "./app/reloadOnUpdate";
 import { DEMO_URLS } from "./domain/demos";
 
 const root = document.getElementById("root");
@@ -13,6 +14,8 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator) reloadOnUpdate(navigator.serviceWorker, () => location.reload());
 
 // Fetch every exercise demo while there is a connection, so the service worker has them in the gym.
 // crossOrigin makes the responses readable, which is what lets them be cached.
