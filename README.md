@@ -52,7 +52,7 @@ pnpm build       # 构建到 dist/
 pnpm preview     # 预览构建结果（含 Service Worker）
 ```
 
-推送到 `main` 分支后，GitHub Actions 会跑测试、构建并发布到 GitHub Pages（仓库设置里 Pages 的来源要选 GitHub Actions）。
+推送到 `main` 分支后，GitHub Actions 会跑测试、构建并发布到 GitHub Pages（仓库设置里 Pages 的来源要选 GitHub Actions）。同一份构建还会同步到一台国内服务器，需要仓库密钥 `ALIYUN_SSH_KEY`、`ALIYUN_KNOWN_HOSTS`、`ALIYUN_HOST`；没有这台服务器时删掉流程里的 `mirror` 任务即可。
 
 应用图标的源文件是 `public/pwa-icon.svg` 和 `public/pwa-maskable.svg`，改了之后需要重新导出同名的 PNG。
 
