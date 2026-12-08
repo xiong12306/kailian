@@ -16,15 +16,18 @@ export interface RowProps {
   /** Navigate on tap. */
   to?: string;
   onClick?: () => void;
+  /** Content before the title, e.g. a picture. */
+  leading?: ReactNode;
   /** Custom right-side content (replaces the chevron). */
   trailing?: ReactNode;
 }
 
 /** One line in a List; tappable when given `to` or `onClick`. */
-export function Row({ title, sub, detail, to, onClick, trailing }: RowProps) {
+export function Row({ title, sub, detail, to, onClick, leading, trailing }: RowProps) {
   const tappable = to !== undefined || onClick !== undefined;
   const body = (
     <>
+      {leading}
       <div className="min-w-0 flex-1">
         <div className="truncate text-[16px] text-ink">{title}</div>
         {sub && <div className="mt-0.5 truncate text-[13px] text-soft">{sub}</div>}

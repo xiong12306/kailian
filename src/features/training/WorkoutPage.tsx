@@ -25,6 +25,7 @@ import {
   toggleDone,
 } from "./data";
 import { ExerciseNotes } from "./ExerciseNotes";
+import { ExerciseStill } from "./ExerciseStill";
 import { EQUIPMENT_NAMES } from "./names";
 import { WorkoutSummaryView } from "./WorkoutSummaryView";
 import { useNow } from "./useNow";
@@ -245,7 +246,12 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
         <div className="num mt-2 text-[13px] text-soft">
           第 {focusIndex + 1} 个动作，共 {order.length} 个
         </div>
-        <h1 className="font-display mt-1 text-[32px] leading-tight">{ex.name}</h1>
+        <div className="mt-1 flex items-start justify-between gap-3">
+          <h1 className="font-display text-[32px] leading-tight">{ex.name}</h1>
+          <button type="button" onClick={() => setSheet("notes")} aria-label={`看${ex.name}的动作演示`} className="press shrink-0">
+            <ExerciseStill key={ex.id} ex={ex} className="h-16 rounded-xl" />
+          </button>
+        </div>
         <div className="-ml-3 mt-1 flex">
           <button type="button" onClick={() => setSheet("notes")} className="press flex h-11 items-center rounded-full px-3 text-[15px] text-soft">
             动作要点
@@ -326,6 +332,7 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
           {replacements.map((r) => (
             <Row
               key={r.id}
+              leading={<ExerciseStill ex={r} className="h-14 rounded-lg" />}
               title={r.name}
               sub={EQUIPMENT_NAMES[r.equipment]}
               onClick={() => {
