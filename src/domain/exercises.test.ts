@@ -69,8 +69,15 @@ describe("exercises", () => {
       }
     });
 
-    it("has nothing to offer for the two lifts that are one of a kind", () => {
-      expect(EXERCISES.filter((e) => alternatives(e.id).length === 0).map((e) => e.id).sort()).toEqual(["hip-abduction", "leg-extension"]);
+    it("has something to offer for every lift", () => {
+      expect(EXERCISES.filter((e) => alternatives(e.id).length === 0)).toEqual([]);
+    });
+
+    it("swaps the leg extension and hip abduction machines for bodyweight lifts of the same kind", () => {
+      expect(ids("leg-extension")).toEqual(["sissy-squat"]);
+      expect(exercise("sissy-squat")).toMatchObject({ name: "西西里深蹲", primary: "quads", equipment: "bodyweight" });
+      expect(ids("hip-abduction")).toEqual(["side-lying-hip-abduction"]);
+      expect(exercise("side-lying-hip-abduction")).toMatchObject({ name: "侧卧抬腿", primary: "glutes", equipment: "bodyweight" });
     });
 
     it("throws on unknown ids", () => {

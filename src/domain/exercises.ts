@@ -236,6 +236,12 @@ export const EXERCISES: Exercise[] = [
     formCheck: false,
   },
   {
+    id: "sissy-squat", name: "西西里深蹲", primary: "quads", secondary: ["core"], equipment: "bodyweight", stepKg: 0,
+    cues: ["一只手扶住架子或凳子，双脚与髋同宽", "踮起脚跟，膝盖向前顶，上身向后倒，肩、髋、膝保持一条直线", "下到大腿前侧拉紧为止，再用大腿把身体推回来"],
+    mistakes: ["屁股向后坐，变成普通深蹲", "下得太深太快，膝盖前侧疼", "不扶东西，站不稳"],
+    formCheck: false,
+  },
+  {
     id: "bulgarian-split-squat", name: "保加利亚分腿蹲", primary: "quads", secondary: ["glutes"], equipment: "dumbbell", stepKg: 2,
     cues: ["后脚脚背放在凳上，前脚向前一大步", "身体垂直下蹲，后膝接近地面", "前脚全脚掌发力站起"],
     mistakes: ["前脚离凳太近，膝盖过度前移", "身体左右晃"],
@@ -277,6 +283,12 @@ export const EXERCISES: Exercise[] = [
     id: "hip-abduction", name: "坐姿髋外展", primary: "glutes", secondary: [], equipment: "machine", stepKg: 5,
     cues: ["坐稳，垫子贴在膝盖外侧", "向外推开到最大幅度，停一下", "慢慢合拢，不让配重落下"],
     mistakes: ["动作太快，用惯性开合", "幅度太短"],
+    formCheck: false,
+  },
+  {
+    id: "side-lying-hip-abduction", name: "侧卧抬腿", primary: "glutes", secondary: [], equipment: "bodyweight", stepKg: 0,
+    cues: ["侧躺，身体从头到脚一条直线，下面的手臂撑住上身", "上面的腿伸直向上抬，脚尖朝前，不要朝天", "抬到髋部外侧收紧，停一下再慢慢放下"],
+    mistakes: ["身体向后倒，变成大腿前侧发力", "用甩的，抬得很高但臀部没感觉"],
     formCheck: false,
   },
   // Calves
@@ -349,6 +361,8 @@ const KINDS: string[][] = [
   ["squat", "goblet-squat", "leg-press", "hack-squat", "bulgarian-split-squat", "walking-lunge"],
   ["lying-leg-curl", "seated-leg-curl"],
   ["standing-calf-raise", "seated-calf-raise"],
+  ["leg-extension", "sissy-squat"],
+  ["hip-abduction", "side-lying-hip-abduction"],
   ["hanging-knee-raise", "cable-crunch", "dead-bug", "ab-wheel", "pallof-press"],
 ];
 
