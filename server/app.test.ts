@@ -432,7 +432,8 @@ describe("blobs", () => {
     const opts = { token, raw: new Uint8Array([1]), headers: { "Content-Type": "image/png" } };
     expect((await call("PUT", "/blobs/new", opts)).status).toBe(413);
     expect((await call("PUT", "/blobs/p0", opts)).status).toBe(204);
-  });
+    // Writing 5000 files takes a while on a slow disk.
+  }, 60_000);
 });
 
 describe("account deletion", () => {
