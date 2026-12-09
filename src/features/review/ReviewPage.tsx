@@ -63,7 +63,7 @@ interface WeekReviewProps {
 function WeekReview({ week, label, onPrev, onNext }: WeekReviewProps) {
   const toast = useToast();
   const settings = useSettings();
-  const review = useLiveQuery(async () => (await db.reviews.where("weekStart").equals(week).first()) ?? null, [week]);
+  const review = useLiveQuery(async () => (await db.reviews.get(week)) ?? null, [week]);
   const [error, setError] = useState<{ title: string; error: unknown } | null>(null);
   const [recomputing, setRecomputing] = useState(false);
 

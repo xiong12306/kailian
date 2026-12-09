@@ -50,7 +50,7 @@ export function PhotoSection() {
               <div className="grid grid-cols-3 gap-2">
                 {PHOTO_VIEWS.map((v) => {
                   const p = d.views[v];
-                  const url = p?.id === undefined ? undefined : urls.get(p.id);
+                  const url = p === undefined ? undefined : urls.get(p.id);
                   return p && url ? (
                     <button
                       key={v}
@@ -80,7 +80,7 @@ export function PhotoSection() {
         {adding && <AddPhoto existing={days.find((d) => d.date === today())} onDone={() => setAdding(false)} />}
       </Sheet>
       <Sheet open={viewing !== null} onClose={() => setViewing(null)} title={viewing ? `${shortDay(viewing.date)} ${VIEW_NAMES[viewing.view]}` : undefined}>
-        {viewing && <ViewPhoto photo={viewing} url={viewing.id === undefined ? undefined : urls.get(viewing.id)} onDone={() => setViewing(null)} />}
+        {viewing && <ViewPhoto photo={viewing} url={urls.get(viewing.id)} onDone={() => setViewing(null)} />}
       </Sheet>
       <Sheet open={comparing} onClose={() => setComparing(false)} title="对比">
         {comparing && <Compare days={days} urls={urls} />}
@@ -146,7 +146,6 @@ function ViewPhoto({ photo, url, onDone }: { photo: Photo; url: string | undefin
   const remove = async () => {
     setError(null);
     try {
-      if (photo.id === undefined) throw new Error("照片缺少 id");
       await deletePhoto(photo.id);
       onDone();
     } catch (e) {
@@ -176,7 +175,7 @@ function ViewPhoto({ photo, url, onDone }: { photo: Photo; url: string | undefin
   );
 }
 
-function Compare({ days, urls }: { days: PhotoDay[]; urls: Map<number, string> }) {
+function Compare({ days, urls }: { days: PhotoDay[]; urls: Map<string, string> }) {
   // days is newest first; start with the oldest on the left and the newest on the right.
   const dates = days.map((d) => d.date);
   const [left, setLeft] = useState<Day>(dates[dates.length - 1]);
@@ -193,7 +192,7 @@ function Compare({ days, urls }: { days: PhotoDay[]; urls: Map<number, string> }
         ].map((side) => {
           const day = days.find((d) => d.date === side.value);
           const p = day?.views[view];
-          const url = p?.id === undefined ? undefined : urls.get(p.id);
+          const url = p === undefined ? undefined : urls.get(p.id);
           return (
             <div key={side.name} className="flex min-w-0 flex-col gap-2">
               <select

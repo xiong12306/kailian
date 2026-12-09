@@ -23,7 +23,8 @@ const bench: PlanItem = { exerciseId: "bench-press", sets: 3, repMin: 6, repMax:
 
 let nextId = 1;
 const set = (p: Partial<SetLog> & Pick<SetLog, "workoutId" | "exerciseId" | "weightKg" | "reps">): SetLog => ({
-  id: nextId++,
+  id: `s${nextId++}`,
+  slot: 0,
   index: 0,
   done: 1,
   at: 0,
@@ -32,19 +33,19 @@ const set = (p: Partial<SetLog> & Pick<SetLog, "workoutId" | "exerciseId" | "wei
 
 describe("prefillSets", () => {
   it("leaves the weight at 0 for a first session and asks for repMin", () => {
-    const rows = prefillSets(bench, [], 7, 100);
+    const rows = prefillSets(bench, [], "w7", 0, 100);
     expect(rows).toHaveLength(3);
     expect(rows.map((r) => [r.index, r.weightKg, r.reps, r.done])).toEqual([
       [0, 0, 6, 0],
       [1, 0, 6, 0],
       [2, 0, 6, 0],
     ]);
-    expect(rows.every((r) => r.workoutId === 7 && r.at === 100)).toBe(true);
+    expect(rows.every((r) => r.workoutId === "w7" && r.at === 100)).toBe(true);
   });
 
   it("adds a step after every set reached repMax last time", () => {
-    const last = [0, 1, 2].map((index) => set({ workoutId: 1, exerciseId: "bench-press", index, weightKg: 40, reps: 10 }));
-    const rows = prefillSets(bench, [last], 2, 0);
+    const last = [0, 1, 2].map((index) => set({ workoutId: "w1", exerciseId: "bench-press", index, weightKg: 40, reps: 10 }));
+    const rows = prefillSets(bench, [last], "w2", 0, 0);
     expect(rows.map((r) => [r.weightKg, r.reps])).toEqual([
       [42.5, 6],
       [42.5, 6],
@@ -53,8 +54,8 @@ describe("prefillSets", () => {
   });
 
   it("keeps the weight and aims one rep above the weakest set otherwise", () => {
-    const last = [10, 8, 7].map((reps, index) => set({ workoutId: 1, exerciseId: "bench-press", index, weightKg: 40, reps }));
-    const rows = prefillSets(bench, [last], 2, 0);
+    const last = [10, 8, 7].map((reps, index) => set({ workoutId: "w1", exerciseId: "bench-press", index, weightKg: 40, reps }));
+    const rows = prefillSets(bench, [last], "w2", 0, 0);
     expect(rows.map((r) => [r.weightKg, r.reps])).toEqual([
       [40, 8],
       [40, 8],
@@ -81,32 +82,32 @@ describe("labels", () => {
   });
 
   it("groups a session's sets of the same load", () => {
-    const sets = [8, 8, 7].map((reps, index) => set({ workoutId: 1, exerciseId: "bench-press", index, weightKg: 40, reps }));
+    const sets = [8, 8, 7].map((reps, index) => set({ workoutId: "w1", exerciseId: "bench-press", index, weightKg: 40, reps }));
     expect(setsLine(exercise("bench-press"), sets)).toBe("40kg × 8 · 8 · 7");
   });
 });
 
 describe("summarizeWorkout", () => {
-  const workout: Workout = { id: 3, date: "2026-12-08", name: "上肢 A", startedAt: 0, finishedAt: 50 * 60000 };
+  const workout: Workout = { id: "w3", date: "2026-12-08", name: "上肢 A", startedAt: 0, finishedAt: 50 * 60000 };
 
   it("adds duration, volume and per-lift progress and records", () => {
     const sets = [
-      set({ workoutId: 3, exerciseId: "bench-press", index: 0, weightKg: 42.5, reps: 8 }),
-      set({ workoutId: 3, exerciseId: "bench-press", index: 1, weightKg: 42.5, reps: 7 }),
-      set({ workoutId: 3, exerciseId: "bench-press", index: 2, weightKg: 42.5, reps: 6, done: 0 }),
-      set({ workoutId: 3, exerciseId: "barbell-row", index: 0, weightKg: 40, reps: 8 }),
-      set({ workoutId: 3, exerciseId: "lateral-raise", index: 0, weightKg: 6, reps: 12 }),
-      set({ workoutId: 3, exerciseId: "push-up", index: 0, weightKg: 0, reps: 15 }),
+      set({ workoutId: "w3", exerciseId: "bench-press", index: 0, weightKg: 42.5, reps: 8 }),
+      set({ workoutId: "w3", exerciseId: "bench-press", index: 1, weightKg: 42.5, reps: 7 }),
+      set({ workoutId: "w3", exerciseId: "bench-press", index: 2, weightKg: 42.5, reps: 6, done: 0 }),
+      set({ workoutId: "w3", exerciseId: "barbell-row", slot: 1, index: 0, weightKg: 40, reps: 8 }),
+      set({ workoutId: "w3", exerciseId: "lateral-raise", slot: 2, index: 0, weightKg: 6, reps: 12 }),
+      set({ workoutId: "w3", exerciseId: "push-up", slot: 3, index: 0, weightKg: 0, reps: 15 }),
     ];
     const previous = new Map<string, SetLog[][]>([
       // Last time 40 × 10: e1rm 53.3 < 42.5 × 8 = 53.8, and the older session was lower still → up and a record.
-      ["bench-press", [[set({ workoutId: 2, exerciseId: "bench-press", weightKg: 40, reps: 10 })], [set({ workoutId: 1, exerciseId: "bench-press", weightKg: 40, reps: 8 })]]],
+      ["bench-press", [[set({ workoutId: "w2", exerciseId: "bench-press", weightKg: 40, reps: 10 })], [set({ workoutId: "w1", exerciseId: "bench-press", weightKg: 40, reps: 8 })]]],
       // Same as last time, and below an older best → same, no record.
-      ["barbell-row", [[set({ workoutId: 2, exerciseId: "barbell-row", weightKg: 40, reps: 8 })], [set({ workoutId: 1, exerciseId: "barbell-row", weightKg: 45, reps: 8 })]]],
+      ["barbell-row", [[set({ workoutId: "w2", exerciseId: "barbell-row", weightKg: 40, reps: 8 })], [set({ workoutId: "w1", exerciseId: "barbell-row", weightKg: 45, reps: 8 })]]],
       // Fewer reps than last time → down.
-      ["lateral-raise", [[set({ workoutId: 2, exerciseId: "lateral-raise", weightKg: 6, reps: 14 })]]],
+      ["lateral-raise", [[set({ workoutId: "w2", exerciseId: "lateral-raise", weightKg: 6, reps: 14 })]]],
       // Bodyweight: compared by reps.
-      ["push-up", [[set({ workoutId: 2, exerciseId: "push-up", weightKg: 0, reps: 12 })]]],
+      ["push-up", [[set({ workoutId: "w2", exerciseId: "push-up", weightKg: 0, reps: 12 })]]],
     ]);
     const s = summarizeWorkout(workout, sets, previous);
     expect(s.durationMs).toBe(50 * 60000);
@@ -123,7 +124,7 @@ describe("summarizeWorkout", () => {
   });
 
   it("marks lifts without earlier sessions as first, never as records", () => {
-    const sets = [set({ workoutId: 3, exerciseId: "squat", weightKg: 60, reps: 6 })];
+    const sets = [set({ workoutId: "w3", exerciseId: "squat", weightKg: 60, reps: 6 })];
     const s = summarizeWorkout(workout, sets, new Map());
     expect(s.exercises[0]).toMatchObject({ change: "first", record: false });
     expect(s.records).toEqual([]);
@@ -182,7 +183,7 @@ describe("workout storage", () => {
   it("ends a workout left open from an earlier day at its last done set", async () => {
     const started = new Date(2026, 11, 6, 19, 0).getTime();
     const { id } = await startWorkout(day, "2026-12-06", started);
-    const sets = (await db.sets.where("workoutId").equals(id).toArray()).sort((a, b) => (a.id as number) - (b.id as number));
+    const sets = (await db.sets.where("workoutId").equals(id).toArray()).sort((a, b) => a.slot - b.slot || a.index - b.index);
     await toggleDone(sets[0], new Date(2026, 11, 6, 19, 10).getTime());
     await toggleDone(sets[1], new Date(2026, 11, 6, 19, 20).getTime());
 
@@ -212,9 +213,9 @@ describe("workout storage", () => {
     const benchSets = sets.filter((s) => s.exerciseId === "bench-press").sort((a, b) => a.index - b.index);
     await setWeight(benchSets[0], 40);
     for (const s of await db.sets.where("workoutId").equals(w1.id).toArray()) {
-      if (s.exerciseId === "bench-press") await db.sets.update(s.id as number, { reps: 10 });
+      if (s.exerciseId === "bench-press") await db.sets.update(s.id, { reps: 10 });
     }
-    for (const s of await db.sets.where("workoutId").equals(w1.id).toArray()) await toggleDone(s, 2000 + (s.id as number));
+    for (const [i, s] of (await db.sets.where("workoutId").equals(w1.id).toArray()).entries()) await toggleDone(s, 2000 + i);
     await finishWorkout(w1.id, 5000);
 
     const w2 = await startWorkout(day, "2026-12-08", 10000);
@@ -257,14 +258,14 @@ describe("workout storage", () => {
   it("loads a summary that compares with workouts started earlier only", async () => {
     const w1 = await startWorkout(day, "2026-12-01", 1000);
     for (const s of await db.sets.where("workoutId").equals(w1.id).toArray()) {
-      await db.sets.update(s.id as number, { weightKg: 40, reps: 8 });
+      await db.sets.update(s.id, { weightKg: 40, reps: 8 });
       await toggleDone({ ...s, done: 0 }, 2000);
     }
     await finishWorkout(w1.id, 3000);
 
     const w2 = await startWorkout(day, "2026-12-08", 10000);
     for (const s of await db.sets.where("workoutId").equals(w2.id).toArray()) {
-      await db.sets.update(s.id as number, { weightKg: 40, reps: 9 });
+      await db.sets.update(s.id, { weightKg: 40, reps: 9 });
       await toggleDone({ ...s, done: 0 }, 11000);
     }
     await finishWorkout(w2.id, 12000);

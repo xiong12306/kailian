@@ -18,6 +18,7 @@ const day = (id: string, name: string, weekday: PlanDay["weekday"]): PlanDay => 
 
 // 2026-12-07 is a Monday.
 const plan: Plan = {
+  id: "p1",
   name: "上下肢",
   templateId: "upper-lower-4",
   startedAt: 0,
@@ -40,7 +41,7 @@ const profile: Profile = {
   createdAt: new Date(2026, 11, 1).getTime(),
 };
 
-const workout = (date: string, finished: boolean, id = 1): Workout => ({
+const workout = (date: string, finished: boolean, id = "w1"): Workout => ({
   id,
   date,
   planDayId: "upper-a",
@@ -78,9 +79,9 @@ describe("todayState", () => {
   });
 
   it("points back to a workout left open on an earlier day, even after one was finished today", () => {
-    const open = workout("2026-12-08", false, 1);
-    const s = todayState({ day: "2026-12-10", plan, profile, todayWorkouts: [workout("2026-12-10", true, 2)], open });
-    expect(s).toMatchObject({ kind: "open", workout: { id: 1 } });
+    const open = workout("2026-12-08", false, "w1");
+    const s = todayState({ day: "2026-12-10", plan, profile, todayWorkouts: [workout("2026-12-10", true, "w2")], open });
+    expect(s).toMatchObject({ kind: "open", workout: { id: "w1" } });
     expect(statusLine(s, "2026-12-10")).toEqual({ title: "12月8日 的 上肢 A 还没结束", sub: "先把它练完或结束，再开始新的训练" });
   });
 
@@ -122,10 +123,10 @@ describe("nextWorkout", () => {
 
 describe("weekProgress", () => {
   it("counts finished workouts and sport sessions of this week only", () => {
-    const workouts = [workout("2026-12-07", true, 1), workout("2026-12-08", false, 2), workout("2026-12-06", true, 3)];
+    const workouts = [workout("2026-12-07", true, "w1"), workout("2026-12-08", false, "w2"), workout("2026-12-06", true, "w3")];
     const activities: Activity[] = [
-      { date: "2026-12-12", kind: "basketball", minutes: 60, intensity: "hard", kcal: 600 },
-      { date: "2026-12-14", kind: "running", minutes: 30, intensity: "easy", kcal: 250 },
+      { id: "a1", date: "2026-12-12", kind: "basketball", minutes: 60, intensity: "hard", kcal: 600 },
+      { id: "a2", date: "2026-12-14", kind: "running", minutes: 30, intensity: "easy", kcal: 250 },
     ];
     expect(weekProgress("2026-12-07", plan, workouts, activities)).toEqual({ workoutsDone: 1, workoutsPlanned: 4, sportSessions: 1 });
     expect(weekProgress("2026-12-07", null, [], [])).toEqual({ workoutsDone: 0, workoutsPlanned: 0, sportSessions: 0 });

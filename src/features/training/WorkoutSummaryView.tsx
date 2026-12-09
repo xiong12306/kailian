@@ -13,7 +13,7 @@ const CHANGE: Record<Change, { label: string; tone: string }> = {
 
 /** What a finished workout achieved: time, volume, and how each lift compares with last time. */
 export function WorkoutSummaryView({ workout }: { workout: Workout }) {
-  const id = workout.id as number;
+  const id = workout.id;
   const { data: summary, error } = useLive(() => loadSummary(id), [id, workout.finishedAt]);
 
   return (

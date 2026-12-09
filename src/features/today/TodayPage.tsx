@@ -31,10 +31,10 @@ async function loadToday(day: Day, monday: Day) {
     latestOpenWorkout(),
     db.activities.where("date").between(monday, sunday, true, true).toArray(),
     mealsOn(day),
-    db.bodyLogs.where("date").equals(day).first(),
-    db.bodyLogs.orderBy("date").reverse().filter((l) => l.weightKg !== undefined).first(),
-    db.bodyLogs.orderBy("date").reverse().filter((l) => l.waistCm !== undefined).first(),
-    db.reviews.where("weekStart").equals(addDays(monday, -7)).first(),
+    db.bodyLogs.get(day),
+    db.bodyLogs.orderBy("id").reverse().filter((l) => l.weightKg !== undefined).first(),
+    db.bodyLogs.orderBy("id").reverse().filter((l) => l.waistCm !== undefined).first(),
+    db.reviews.get(addDays(monday, -7)),
   ]);
   return {
     workouts,

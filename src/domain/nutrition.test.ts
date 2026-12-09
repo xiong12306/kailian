@@ -119,7 +119,7 @@ describe("FOODS", () => {
 describe("sumMeals", () => {
   it("adds up meals", () => {
     const meal = (kcal: number, proteinG: number, carbG: number, fatG: number): Meal =>
-      ({ date: "2026-12-07", at: 0, name: "x", kcal, proteinG, carbG, fatG, source: "manual" });
+      ({ id: `m${kcal}`, date: "2026-12-07", at: 0, name: "x", kcal, proteinG, carbG, fatG, source: "manual" });
     expect(sumMeals([meal(232, 5.2, 51.8, 0.6), meal(72, 6.3, 0.4, 4.8)])).toEqual({ kcal: 304, proteinG: 11.5, carbG: 52.2, fatG: 5.4 });
     expect(sumMeals([])).toEqual({ kcal: 0, proteinG: 0, carbG: 0, fatG: 0 });
   });

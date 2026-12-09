@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { db, putBodyLog, replaceActivePlan, saveProfile, wipeAll } from "../../db";
+import { db, newId, putBodyLog, replaceActivePlan, saveProfile, wipeAll } from "../../db";
 import { buildPlan } from "../../domain/plan";
 import type { Profile } from "../../domain/types";
 import { ToastProvider } from "../../ui";
@@ -84,7 +84,7 @@ describe("TodayPage", () => {
     fireEvent.click(await screen.findByText("上周复盘出来了"));
     expect(await screen.findByText("复盘页")).toBeInTheDocument();
     expect(window.localStorage.getItem("kailian.reviewSeen")).toBe("2026-11-30");
-    expect(await db.reviews.where("weekStart").equals("2026-11-30").count()).toBe(1);
+    expect(await db.reviews.get("2026-11-30")).toBeDefined();
     cleanup();
 
     renderAt(new Date(2026, 11, 7, 20, 5));
@@ -96,7 +96,7 @@ describe("TodayPage", () => {
     await saveProfile(profile);
     await replaceActivePlan(buildPlan(profile, 0));
     await putBodyLog({ date: "2026-12-08", weightKg: 75 });
-    const id = (await db.workouts.add({ date: "2026-12-06", name: "下肢 A", startedAt: new Date(2026, 11, 6, 19).getTime() })) as number;
+    const id = await db.workouts.add({ id: newId(), date: "2026-12-06", name: "下肢 A", startedAt: new Date(2026, 11, 6, 19).getTime() });
 
     renderAt(new Date(2026, 11, 8, 9, 30));
     expect(await screen.findByText("12月6日 的 下肢 A 还没结束")).toBeInTheDocument();

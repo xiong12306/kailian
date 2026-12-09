@@ -77,6 +77,11 @@ export default function WelcomePage() {
               跳过，直接生成计划
             </Button>
           )}
+          {step === 0 && (
+            <Button variant="ghost" size="lg" block className="border-transparent text-soft" to="/account">
+              已有账号？登录
+            </Button>
+          )}
         </div>
       }
     >

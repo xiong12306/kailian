@@ -3,6 +3,7 @@ import { exportAll, importAll, saveSettings, useSettings, wipeAll } from "../../
 import { chat } from "../../domain/ai";
 import { today } from "../../domain/dates";
 import type { Settings } from "../../domain/types";
+import { useSession } from "../../sync/session";
 import { Button, ErrorNote, Field, List, Page, Row, Segmented, Sheet, TextInput, useToast } from "../../ui";
 
 export default function SettingsPage() {
@@ -146,6 +147,7 @@ function AiSection({ settings }: { settings: Settings }) {
 
 function DataSection() {
   const toast = useToast();
+  const session = useSession();
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
@@ -228,7 +230,9 @@ function DataSection() {
       </Sheet>
 
       <Sheet open={confirmWipe} onClose={() => setConfirmWipe(false)} title="清空所有数据">
-        <p className="text-[15px] leading-relaxed text-soft">训练、饮食、体重、照片和设置都会删除，无法恢复。建议先导出一份。</p>
+        <p className="text-[15px] leading-relaxed text-soft">
+          训练、饮食、体重、照片和设置都会删除，无法恢复。{session && "云端的数据也会一起删除。"}建议先导出一份。
+        </p>
         <div className="mt-6 flex flex-col gap-2">
           <Button variant="danger" size="lg" block onClick={doWipe}>
             删除全部数据

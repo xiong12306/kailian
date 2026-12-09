@@ -1,5 +1,6 @@
 import type { BodyLog, Day, Photo, Plan, Profile, Settings } from "../domain/types";
 import { db, TABLE_NAMES, type TableName } from "./db";
+import { newId } from "./id";
 
 export const DEFAULT_SETTINGS: Settings = { id: 1, aiBaseUrl: "", aiKey: "", aiModel: "", theme: "dark" };
 
@@ -26,41 +27,34 @@ export async function saveSettings(s: Settings): Promise<void> {
   await db.settings.put(s);
 }
 
-/** The plan with active = 1, or null. */
+/** The plan with active = 1, or null. Two devices that each switched plans leave two active after a sync; the newest wins. */
 export async function activePlan(): Promise<Plan | null> {
   const plans = await db.plans.where("active").equals(1).toArray();
-  if (plans.length > 1) throw new Error(`数据库里有 ${plans.length} 个启用中的计划`);
-  return plans[0] ?? null;
+  return plans.reduce<Plan | null>((newest, p) => (newest === null || p.startedAt > newest.startedAt ? p : newest), null);
 }
 
 /** Deactivates the current plan and stores this one as the active plan. Returns its id. */
-export async function replaceActivePlan(plan: Plan): Promise<number> {
+export async function replaceActivePlan(plan: Omit<Plan, "id">): Promise<string> {
   return db.transaction("rw", db.plans, async () => {
     await db.plans.where("active").equals(1).modify({ active: 0 });
-    const { id: _drop, ...rest } = plan;
-    const id = await db.plans.add({ ...rest, active: 1 });
-    if (id === undefined) throw new Error("保存计划后没有拿到 id");
+    const id = newId();
+    await db.plans.add({ ...plan, id, active: 1 });
     return id;
   });
 }
 
 /** Saves edits to an existing plan in place (e.g. a day moved to another weekday). */
 export async function updatePlan(plan: Plan): Promise<void> {
-  if (plan.id === undefined) throw new Error("updatePlan 需要已有的计划 id");
   await db.plans.put(plan);
 }
 
 /** Stores the body log for log.date, replacing whatever was logged that day. */
 export async function putBodyLog(log: Omit<BodyLog, "id">): Promise<void> {
-  await db.transaction("rw", db.bodyLogs, async () => {
-    const existing = await db.bodyLogs.where("date").equals(log.date).first();
-    if (existing) await db.bodyLogs.put({ ...log, id: existing.id });
-    else await db.bodyLogs.add(log);
-  });
+  await db.bodyLogs.put({ ...log, id: log.date });
 }
 
 /** Finishes onboarding in one transaction: profile, first plan and first weight. */
-export async function completeOnboarding(profile: Profile, plan: Plan, day: Day): Promise<void> {
+export async function completeOnboarding(profile: Profile, plan: Omit<Plan, "id">, day: Day): Promise<void> {
   await db.transaction("rw", db.profile, db.plans, db.bodyLogs, async () => {
     await saveProfile(profile);
     await replaceActivePlan(plan);
@@ -71,7 +65,7 @@ export async function completeOnboarding(profile: Profile, plan: Plan, day: Day)
 // ---- export / import ----
 
 const EXPORT_FORMAT = "kailian-export";
-const EXPORT_VERSION = 1;
+const EXPORT_VERSION = 2;
 
 interface ExportedPhoto extends Omit<Photo, "blob"> {
   blob: { type: string; base64: string };

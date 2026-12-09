@@ -1,4 +1,4 @@
-import { db } from "../../db";
+import { db, newId } from "../../db";
 import { addDays, fromDay, today, weekStart } from "../../domain/dates";
 import { adjustKcal, targets } from "../../domain/nutrition";
 import { movingAverage } from "../../domain/stats";
@@ -43,7 +43,7 @@ export function targetsFor(profile: Profile, bodyLogs: BodyLog[], day: Day): { t
 export async function dailyTargets(day: Day = today()): Promise<{ targets: Targets; reason?: string }> {
   const profile = await db.profile.get(1);
   if (!profile) throw new Error("还没有建档，算不出每天的目标");
-  const logs = await db.bodyLogs.where("date").between(addDays(day, -13), day, true, true).toArray();
+  const logs = await db.bodyLogs.where("id").between(addDays(day, -13), day, true, true).toArray();
   return targetsFor(profile, logs, day);
 }
 
@@ -141,7 +141,7 @@ export async function mealsOfWeek(day: Day): Promise<Meal[]> {
 
 /** The last 300 table meals, enough to order the food list by what was eaten lately. */
 export async function recentTableMeals(): Promise<Meal[]> {
-  const meals = await db.meals.orderBy(":id").reverse().limit(300).toArray();
+  const meals = await db.meals.orderBy("date").reverse().limit(300).toArray();
   return meals.filter((m) => m.source === "table");
 }
 
@@ -151,17 +151,16 @@ export async function activityKcalOn(day: Day): Promise<number> {
   return acts.reduce((s, a) => s + a.kcal, 0);
 }
 
-export async function addMeal(meal: Omit<Meal, "id">): Promise<number> {
-  const id = await db.meals.add(meal);
-  if (id === undefined) throw new Error("保存这一餐后没有拿到 id");
+export async function addMeal(meal: Omit<Meal, "id">): Promise<string> {
+  const id = newId();
+  await db.meals.add({ ...meal, id });
   return id;
 }
 
 export async function updateMeal(meal: Meal): Promise<void> {
-  if (meal.id === undefined) throw new Error("updateMeal 需要已有的 id");
   await db.meals.put(meal);
 }
 
-export async function deleteMeal(id: number): Promise<void> {
+export async function deleteMeal(id: string): Promise<void> {
   await db.meals.delete(id);
 }

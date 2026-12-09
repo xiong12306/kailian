@@ -3,12 +3,12 @@ import { movingAverage, weekStats } from "./stats";
 import type { Activity, BodyLog, Meal, Plan, SetLog, Workout } from "./types";
 
 const logs: BodyLog[] = [
-  { date: "2026-11-30", weightKg: 76 },
-  { date: "2026-12-01", weightKg: 75.8 },
-  { date: "2026-12-03", waistCm: 85 },
-  { date: "2026-12-07", weightKg: 75.4 },
-  { date: "2026-12-10", weightKg: 75.0 },
-  { date: "2026-12-13", weightKg: 74.8 },
+  { id: "2026-11-30", date: "2026-11-30", weightKg: 76 },
+  { id: "2026-12-01", date: "2026-12-01", weightKg: 75.8 },
+  { id: "2026-12-03", date: "2026-12-03", waistCm: 85 },
+  { id: "2026-12-07", date: "2026-12-07", weightKg: 75.4 },
+  { id: "2026-12-10", date: "2026-12-10", weightKg: 75.0 },
+  { id: "2026-12-13", date: "2026-12-13", weightKg: 74.8 },
 ];
 
 describe("movingAverage", () => {
@@ -24,26 +24,29 @@ describe("movingAverage", () => {
 });
 
 describe("weekStats", () => {
-  const plan: Plan = { name: "p", templateId: "upper-lower-4", startedAt: 0, active: 1, days: [
+  const plan: Plan = { id: "p", name: "p", templateId: "upper-lower-4", startedAt: 0, active: 1, days: [
     { id: "a", name: "上肢 A", weekday: 1, items: [] }, { id: "b", name: "下肢 A", weekday: 2, items: [] },
     { id: "c", name: "上肢 B", weekday: 4, items: [] }, { id: "d", name: "下肢 B", weekday: 5, items: [] },
   ] };
   const workouts: Workout[] = [
-    { id: 1, date: "2026-12-07", name: "上肢 A", startedAt: 0, finishedAt: 1 },
-    { id: 2, date: "2026-12-08", name: "下肢 A", startedAt: 0, finishedAt: 1 },
-    { id: 3, date: "2026-12-11", name: "上肢 B", startedAt: 0 },
-    { id: 4, date: "2026-12-14", name: "next week", startedAt: 0, finishedAt: 1 },
+    { id: "w1", date: "2026-12-07", name: "上肢 A", startedAt: 0, finishedAt: 1 },
+    { id: "w2", date: "2026-12-08", name: "下肢 A", startedAt: 0, finishedAt: 1 },
+    { id: "w3", date: "2026-12-11", name: "上肢 B", startedAt: 0 },
+    { id: "w4", date: "2026-12-14", name: "next week", startedAt: 0, finishedAt: 1 },
   ];
-  const set = (workoutId: number, weightKg: number, reps: number, done: 0 | 1): SetLog =>
-    ({ workoutId, exerciseId: "squat", index: 0, weightKg, reps, done, at: 0 });
-  const sets = [set(1, 40, 10, 1), set(1, 40, 8, 1), set(2, 60, 5, 1), set(2, 60, 5, 0), set(3, 20, 10, 1), set(4, 100, 10, 1)];
+  const set = (workoutId: string, weightKg: number, reps: number, done: 0 | 1, id: string): SetLog =>
+    ({ id, workoutId, exerciseId: "squat", slot: 0, index: 0, weightKg, reps, done, at: 0 });
+  const sets = [
+    set("w1", 40, 10, 1, "s1"), set("w1", 40, 8, 1, "s2"), set("w2", 60, 5, 1, "s3"), set("w2", 60, 5, 0, "s4"), set("w3", 20, 10, 1, "s5"),
+    set("w4", 100, 10, 1, "s6"),
+  ];
   const activities: Activity[] = [
-    { date: "2026-12-12", kind: "basketball", minutes: 90, intensity: "hard", kcal: 1000 },
-    { date: "2026-12-09", kind: "badminton", minutes: 60, intensity: "moderate", kcal: 400 },
-    { date: "2026-12-06", kind: "running", minutes: 30, intensity: "easy", kcal: 200 },
+    { id: "a1", date: "2026-12-12", kind: "basketball", minutes: 90, intensity: "hard", kcal: 1000 },
+    { id: "a2", date: "2026-12-09", kind: "badminton", minutes: 60, intensity: "moderate", kcal: 400 },
+    { id: "a3", date: "2026-12-06", kind: "running", minutes: 30, intensity: "easy", kcal: 200 },
   ];
   const meal = (date: string, kcal: number, proteinG: number): Meal =>
-    ({ date, at: 0, name: "x", kcal, proteinG, carbG: 0, fatG: 0, source: "manual" });
+    ({ id: `${date}-${kcal}`, date, at: 0, name: "x", kcal, proteinG, carbG: 0, fatG: 0, source: "manual" });
   const meals = [meal("2026-12-07", 1000, 60), meal("2026-12-07", 900, 50), meal("2026-12-09", 2100, 130), meal("2026-12-15", 5000, 10)];
 
   it("sums the week", () => {
@@ -80,7 +83,7 @@ describe("weekStats", () => {
     // Trained Mon, Tue, Thu and Fri, then regenerated the plan on Saturday: 4 of 4.
     const saturday = new Date(2026, 11, 12, 10, 0).getTime();
     const done: Workout[] = ["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-11"].map((date, i) => ({
-      id: i + 1, date, name: "x", startedAt: 0, finishedAt: 1,
+      id: `w${i + 1}`, date, name: "x", startedAt: 0, finishedAt: 1,
     }));
     const s = weekStats({
       weekStart: "2026-12-07", plan: { ...plan, startedAt: saturday }, since: "2026-12-01",

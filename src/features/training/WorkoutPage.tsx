@@ -31,11 +31,10 @@ import { WorkoutSummaryView } from "./WorkoutSummaryView";
 import { useNow } from "./useNow";
 
 export default function WorkoutPage() {
-  const { id: param } = useParams();
-  const id = Number(param);
+  const { id } = useParams();
   const plan = useActivePlan();
   const { data, error } = useLive(async () => {
-    if (!Number.isInteger(id) || id <= 0) return null;
+    if (id === undefined) return null;
     const workout = await db.workouts.get(id);
     if (!workout) return null;
     const sets = await db.sets.where("workoutId").equals(id).toArray();
@@ -64,20 +63,20 @@ export default function WorkoutPage() {
 
 type SheetKind = "notes" | "replace" | "finish" | null;
 /** "+30 秒" and "跳过" for the rest after one set; kept in sessionStorage so a reload keeps them. */
-interface RestAdjust { setId: number; extraSec: number; skipped: boolean }
-const restKey = (workoutId: number) => `kailian.rest.${workoutId}`;
-function readRest(workoutId: number): RestAdjust | null {
+interface RestAdjust { setId: string; extraSec: number; skipped: boolean }
+const restKey = (workoutId: string) => `kailian.rest.${workoutId}`;
+function readRest(workoutId: string): RestAdjust | null {
   const raw = sessionStorage.getItem(restKey(workoutId));
   return raw === null ? null : (JSON.parse(raw) as RestAdjust);
 }
 
 function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[]; day: PlanDay | undefined }) {
-  const workoutId = workout.id as number;
+  const workoutId = workout.id;
   const navigate = useNavigate();
   const toast = useToast();
   const now = useNow(250);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rest, setRestState] = useState<RestAdjust | null>(() => readRest(workoutId));
   const setRest = (r: RestAdjust) => {
     sessionStorage.setItem(restKey(workoutId), JSON.stringify(r));
@@ -110,7 +109,7 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
   const restLeftMs = lastDone ? lastDone.at + restTotalSec * 1000 - now : 0;
   const resting = lastDone !== undefined && undoneCount > 0 && !adjust.skipped && restLeftMs > 0;
 
-  const prevRest = useRef<{ resting: boolean; setId?: number }>({ resting: false });
+  const prevRest = useRef<{ resting: boolean; setId?: string }>({ resting: false });
   useEffect(() => {
     const prev = prevRest.current;
     if (prev.resting && !resting && prev.setId === lastDone?.id && !adjust.skipped && undoneCount > 0) {
@@ -286,7 +285,7 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
               selected={selected?.id === s.id}
               canDelete={exSets.length > 1}
               checkDisabled={s.done === 0 && needsWeight(s)}
-              onSelect={() => setSelectedId(selected?.id === s.id && s.done === 1 ? null : (s.id ?? null))}
+              onSelect={() => setSelectedId(selected?.id === s.id && s.done === 1 ? null : s.id)}
               onToggle={() => (s.done === 1 ? void run("保存失败", () => toggleDone(s, Date.now())) : void complete(s))}
               onWeight={(w) => void run("保存失败", () => setWeight(s, w))}
               onReps={(r) => void run("保存失败", () => setReps(s, r))}
@@ -305,12 +304,12 @@ function ActiveWorkout({ workout, sets, day }: { workout: Workout; sets: SetLog[
       </main>
 
       <div className="sticky bottom-0 z-10 bg-bg px-5 pb-[calc(var(--safe-bottom)+16px)] pt-3">
-        {resting && lastDone?.id !== undefined && (
+        {resting && lastDone !== undefined && (
           <RestTimer
             leftMs={restLeftMs}
             totalSec={restTotalSec}
-            onAdd={() => setRest({ setId: lastDone.id as number, extraSec: adjust.extraSec + 30, skipped: false })}
-            onSkip={() => setRest({ setId: lastDone.id as number, extraSec: adjust.extraSec, skipped: true })}
+            onAdd={() => setRest({ setId: lastDone.id, extraSec: adjust.extraSec + 30, skipped: false })}
+            onSkip={() => setRest({ setId: lastDone.id, extraSec: adjust.extraSec, skipped: true })}
           />
         )}
         <Button size="lg" block onClick={primary.onClick} disabled={primary.disabled}>

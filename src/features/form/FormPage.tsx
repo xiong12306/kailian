@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { db } from "../../db";
+import { db, newId } from "../../db";
 import { fromDay, today } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
 import type { Day, FormCheck } from "../../domain/types";
@@ -85,7 +85,7 @@ export default function FormPage() {
       return;
     }
     try {
-      const check: FormCheck = { date: today(), at: Date.now(), exerciseId, reps: analysis.reps, findings: analysis.findings };
+      const check: FormCheck = { id: newId(), date: today(), at: Date.now(), exerciseId, reps: analysis.reps, findings: analysis.findings };
       await db.formChecks.add(check);
       toast("这次检查已保存");
     } catch (e) {

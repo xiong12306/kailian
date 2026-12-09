@@ -55,7 +55,7 @@ function ActivityForm({ profile }: { profile: Profile }) {
     }
   };
 
-  const remove = async (id: number) => {
+  const remove = async (id: string) => {
     setError(null);
     try {
       await deleteActivity(id);
@@ -110,7 +110,7 @@ function ActivityForm({ profile }: { profile: Profile }) {
                   trailing={
                     <button
                       type="button"
-                      onClick={() => void remove(a.id as number)}
+                      onClick={() => void remove(a.id)}
                       className="press -mr-2 h-11 shrink-0 rounded-full px-3 text-[15px] text-soft"
                       aria-label={`删除 ${shortDay(a.date)} 的${SPORT_NAMES[a.kind]}`}
                     >

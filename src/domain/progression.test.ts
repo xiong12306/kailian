@@ -7,7 +7,7 @@ const item: PlanItem = { exerciseId: "bench-press", sets: 3, repMin: 6, repMax: 
 const bench = exercise("bench-press");
 
 function session(weightKg: number, reps: number[]): SetLog[] {
-  return reps.map((r, index) => ({ workoutId: 1, exerciseId: "bench-press", index, weightKg, reps: r, done: 1, at: index }));
+  return reps.map((r, index) => ({ id: `s${index}`, workoutId: "w1", exerciseId: "bench-press", slot: 0, index, weightKg, reps: r, done: 1, at: index }));
 }
 
 describe("nextTarget", () => {

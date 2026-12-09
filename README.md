@@ -23,9 +23,10 @@
 
 ## 数据存在哪里
 
-- 所有记录只存在这台手机的浏览器里（IndexedDB），不会上传到任何服务器。
-- 在"我的 → 设置"里可以导出成一个文件备份，换手机时再导入。
-- **清除 Chrome 的网站数据或卸载应用会把记录一起删掉**，换机或清理前请先导出。
+- 记录先存在这台手机的浏览器里（IndexedDB），不登录就只在这台手机上，不会上传到任何服务器。
+- 在"我的 → 账号"里登录后，记录会自动同步到服务器，换手机登录同一个账号就都在。AI 的密钥和主题不同步。
+- 在"我的 → 设置"里可以导出成一个文件备份。
+- 没登录时，**清除 Chrome 的网站数据或卸载应用会把记录一起删掉**，清理前请先导出或登录。
 
 ## 配置 AI（可选）
 
@@ -55,6 +56,22 @@ pnpm preview     # 预览构建结果（含 Service Worker）
 推送到 `main` 分支后，GitHub Actions 会跑测试、构建并发布到 GitHub Pages（仓库设置里 Pages 的来源要选 GitHub Actions）。同一份构建还会同步到一台国内服务器，需要仓库密钥 `ALIYUN_SSH_KEY`、`ALIYUN_KNOWN_HOSTS`、`ALIYUN_HOST`；没有这台服务器时删掉流程里的 `mirror` 任务即可。
 
 应用图标的源文件是 `public/pwa-icon.svg` 和 `public/pwa-maskable.svg`，改了之后需要重新导出同名的 PNG。
+
+## 账号和同步
+
+- 记录总是先存在手机本地，没网也能照常记。在"我的 → 账号"登录后，改动会在后台自动同步到自己的服务器（`https://xjloveqrj.pw/kailian-api`），换手机登录同一个账号数据还在；每个账号只看得到自己的数据。
+- 设置（主题和 AI 密钥）不同步，只留在这台设备上。
+- 后端在 `server/`，只用 Node 自带的模块（`node:http`、`node:sqlite`），没有第三方依赖。本地起一个：
+
+  ```bash
+  DATA_DIR=/path/to/data pnpm server   # 监听 127.0.0.1:3200，端口可用 PORT 改
+  ```
+
+- 注册要邀请码，在服务器上生成（数字是个数，默认 1）：
+
+  ```bash
+  DATA_DIR=/path/to/data node server/main.ts invite 3
+  ```
 
 ## 技术栈
 

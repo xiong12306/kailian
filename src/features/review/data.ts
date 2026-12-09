@@ -1,4 +1,4 @@
-import { db, getProfile } from "../../db";
+import { asDraft, db, getProfile } from "../../db";
 import { chat } from "../../domain/ai";
 import { addDays, toDay, weekdayOf } from "../../domain/dates";
 import { reviewFindings, reviewPrompt } from "../../domain/review";
@@ -40,7 +40,7 @@ export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" |
   const profile = await requireProfile();
   const weekEnd = addDays(weekStart, 6);
   const workouts = await db.workouts.where("date").between(weekStart, weekEnd, true, true).toArray();
-  const ids = workouts.map((w) => w.id).filter((id): id is number => id !== undefined);
+  const ids = workouts.map((w) => w.id);
   const stats: WeekStats = weekStats({
     weekStart,
     plan: await planForWeek(weekEnd),
@@ -51,7 +51,7 @@ export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" |
     activities: await db.activities.where("date").between(weekStart, weekEnd, true, true).toArray(),
     meals: await db.meals.where("date").between(weekStart, weekEnd, true, true).toArray(),
     // The week before is needed for the weight change.
-    bodyLogs: await db.bodyLogs.where("date").between(addDays(weekStart, -7), weekEnd, true, true).toArray(),
+    bodyLogs: await db.bodyLogs.where("id").between(addDays(weekStart, -7), weekEnd, true, true).toArray(),
   });
   const findings = reviewFindings(stats, profile, await weekTargets(weekStart));
   return { weekStart, stats, findings, createdAt: Date.now() };
@@ -61,11 +61,13 @@ export async function computeReview(weekStart: Day): Promise<Omit<Review, "id" |
 export async function ensureReview(weekStart: Day): Promise<Review> {
   checkMonday(weekStart);
   // One read-write transaction, so two calls at once (React StrictMode) cannot both insert.
-  return db.transaction("rw", [db.reviews, ...SOURCE_TABLES], async () => {
-    const stored = await db.reviews.where("weekStart").equals(weekStart).first();
+  return db.transaction("rw", [db.reviews, db.changes, ...SOURCE_TABLES], async () => {
+    const stored = await db.reviews.get(weekStart);
     if (stored) return stored;
-    const review: Review = await computeReview(weekStart);
-    review.id = await db.reviews.add(review);
+    const review: Review = { ...(await computeReview(weekStart)), id: weekStart };
+    await db.reviews.add(review);
+    // Made without being asked: another device may already have this week's review, maybe with AI advice.
+    await asDraft("reviews", weekStart);
     return review;
   });
 }
@@ -77,12 +79,9 @@ export async function ensureReview(weekStart: Day): Promise<Review> {
 export async function recomputeReview(weekStart: Day): Promise<Review> {
   checkMonday(weekStart);
   return db.transaction("rw", [db.reviews, ...SOURCE_TABLES], async () => {
-    const stored = await db.reviews.where("weekStart").equals(weekStart).first();
-    const fresh: Review = await computeReview(weekStart);
-    if (stored) {
-      fresh.id = stored.id;
-      if (stored.aiText !== undefined && JSON.stringify(stored.stats) === JSON.stringify(fresh.stats)) fresh.aiText = stored.aiText;
-    }
+    const stored = await db.reviews.get(weekStart);
+    const fresh: Review = { ...(await computeReview(weekStart)), id: weekStart };
+    if (stored?.aiText !== undefined && JSON.stringify(stored.stats) === JSON.stringify(fresh.stats)) fresh.aiText = stored.aiText;
     await db.reviews.put(fresh);
     return fresh;
   });
@@ -96,13 +95,13 @@ export function aiConfigured(settings: Settings): boolean {
 /** Asks the AI for next week's adjustments based on the stored review, stores the answer on it and returns it. */
 export async function adviseReview(settings: Settings, weekStart: Day): Promise<string> {
   checkMonday(weekStart);
-  const review = await db.reviews.where("weekStart").equals(weekStart).first();
+  const review = await db.reviews.get(weekStart);
   if (!review) throw new Error(`${weekStart} 这一周还没有复盘`);
   const profile = await requireProfile();
   const prompt = reviewPrompt(review.stats, review.findings, profile, await weekTargets(weekStart));
   const text = (await chat(settings, [{ role: "user", content: prompt }])).trim();
   if (!text) throw new Error("AI 返回了空的回答");
-  const updated = await db.reviews.where("weekStart").equals(weekStart).modify({ aiText: text });
-  if (updated !== 1) throw new Error(`保存 AI 建议时找到了 ${updated} 份复盘`);
+  const updated = await db.reviews.update(weekStart, { aiText: text });
+  if (updated !== 1) throw new Error(`保存 AI 建议时没有找到 ${weekStart} 的复盘`);
   return text;
 }

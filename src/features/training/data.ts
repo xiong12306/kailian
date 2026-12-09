@@ -1,4 +1,4 @@
-import { db } from "../../db";
+import { db, newId } from "../../db";
 import { fromDay, toDay, weekdayOf, WEEKDAY_NAMES } from "../../domain/dates";
 import { exercise } from "../../domain/exercises";
 import { planItemFor } from "../../domain/plan";
@@ -60,17 +60,20 @@ export function itemFor(exerciseId: string, day?: PlanDay): PlanItem {
   return day?.items.find((i) => i.exerciseId === exerciseId) ?? planItemFor(exerciseId);
 }
 
-/** Prefilled set rows for one lift: `item.sets` rows at the target from nextTarget. */
+/** Prefilled set rows for one lift in position `slot`: `item.sets` rows at the target from nextTarget. */
 export function prefillSets(
   item: PlanItem,
   history: SetLog[][],
-  workoutId: number,
+  workoutId: string,
+  slot: number,
   at: number,
-): Omit<SetLog, "id">[] {
+): SetLog[] {
   const target = nextTarget(item, exercise(item.exerciseId), history);
   return Array.from({ length: item.sets }, (_, index) => ({
+    id: newId(),
     workoutId,
     exerciseId: item.exerciseId,
+    slot,
     index,
     weightKg: target.weightKg,
     reps: target.reps,
@@ -79,20 +82,19 @@ export function prefillSets(
   }));
 }
 
-/** Lift ids of a workout in the order they were first added (set ids grow with insertion; replacing keeps ids). */
+/** Lift ids of a workout in slot order (replacing a lift keeps its rows, so it keeps its place). */
 export function exerciseOrder(sets: SetLog[]): string[] {
   const first = new Map<string, number>();
   for (const s of sets) {
-    const id = s.id ?? Infinity;
     const prev = first.get(s.exerciseId);
-    if (prev === undefined || id < prev) first.set(s.exerciseId, id);
+    if (prev === undefined || s.slot < prev) first.set(s.exerciseId, s.slot);
   }
   return [...first.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
 }
 
 /** Sets of one lift in a workout, in set order. */
 export function setsOf(sets: SetLog[], exerciseId: string): SetLog[] {
-  return sets.filter((s) => s.exerciseId === exerciseId).sort((a, b) => a.index - b.index || (a.id ?? 0) - (b.id ?? 0));
+  return sets.filter((s) => s.exerciseId === exerciseId).sort((a, b) => a.index - b.index || a.id.localeCompare(b.id));
 }
 
 /** The best of a group of done sets: estimated 1RM, then reps, so bodyweight lifts compare by reps. */
@@ -176,14 +178,14 @@ export async function latestOpenWorkout(): Promise<Workout | undefined> {
  * Done sets of a lift from other workouts, grouped per workout, newest first, at most `limit` sessions.
  * Sessions are ordered by their latest set.
  */
-export async function exerciseHistory(exerciseId: string, excludeWorkoutId?: number, limit = Infinity): Promise<SetLog[][]> {
+export async function exerciseHistory(exerciseId: string, excludeWorkoutId?: string, limit = Infinity): Promise<SetLog[][]> {
   const rows = await db.sets
     .where("[exerciseId+at]")
     .between([exerciseId, -Infinity], [exerciseId, Infinity])
     .reverse()
     .filter((s) => s.done === 1 && s.workoutId !== excludeWorkoutId)
     .toArray();
-  const groups = new Map<number, SetLog[]>();
+  const groups = new Map<string, SetLog[]>();
   for (const s of rows) {
     const g = groups.get(s.workoutId);
     if (g) g.push(s);
@@ -196,20 +198,17 @@ export async function exerciseHistory(exerciseId: string, excludeWorkoutId?: num
  * Starts the plan day's workout on `date`, or returns the unfinished workout if there is one, whatever its day.
  * New workouts get every set prefilled from nextTarget.
  */
-export async function startWorkout(day: PlanDay, date: Day, now: number): Promise<{ id: number; resumed: boolean }> {
+export async function startWorkout(day: PlanDay, date: Day, now: number): Promise<{ id: string; resumed: boolean }> {
   return db.transaction("rw", db.workouts, db.sets, async () => {
     const open = await latestOpenWorkout();
-    if (open) {
-      if (open.id === undefined) throw new Error("训练记录缺少 id");
-      return { id: open.id, resumed: true };
+    if (open) return { id: open.id, resumed: true };
+    const id = newId();
+    await db.workouts.add({ id, date, planDayId: day.id, name: day.name, startedAt: now });
+    const rows: SetLog[] = [];
+    for (const [slot, item] of day.items.entries()) {
+      rows.push(...prefillSets(item, await exerciseHistory(item.exerciseId, id, 5), id, slot, now));
     }
-    const id = await db.workouts.add({ date, planDayId: day.id, name: day.name, startedAt: now });
-    if (id === undefined) throw new Error("创建训练后没有拿到 id");
-    const rows: Omit<SetLog, "id">[] = [];
-    for (const item of day.items) {
-      rows.push(...prefillSets(item, await exerciseHistory(item.exerciseId, id, 5), id, now));
-    }
-    await db.sets.bulkAdd(rows as SetLog[]);
+    await db.sets.bulkAdd(rows);
     return { id, resumed: false };
   });
 }
@@ -222,36 +221,36 @@ export async function setWeight(set: SetLog, weightKg: number): Promise<void> {
       .equals(set.workoutId)
       .filter((s) => s.exerciseId === set.exerciseId && s.done === 0 && s.index > set.index)
       .primaryKeys();
-    await db.sets.bulkUpdate([requireId(set), ...later].map((key) => ({ key, changes: { weightKg } })));
+    await db.sets.bulkUpdate([set.id, ...later].map((key) => ({ key, changes: { weightKg } })));
   });
 }
 
 export async function setReps(set: SetLog, reps: number): Promise<void> {
-  await db.sets.update(requireId(set), { reps });
+  await db.sets.update(set.id, { reps });
 }
 
 /** Marks a set done (stamping the time, which starts the rest timer) or not done. */
 export async function toggleDone(set: SetLog, now: number): Promise<void> {
-  await db.sets.update(requireId(set), set.done === 1 ? { done: 0 } : { done: 1, at: now });
+  await db.sets.update(set.id, set.done === 1 ? { done: 0 } : { done: 1, at: now });
 }
 
 /** Adds one more set to a lift, copying the last set's weight and reps. */
-export async function addSet(workoutId: number, exerciseId: string, now: number): Promise<void> {
+export async function addSet(workoutId: string, exerciseId: string, now: number): Promise<void> {
   const sets = setsOf(await db.sets.where("workoutId").equals(workoutId).toArray(), exerciseId);
   const last = sets[sets.length - 1];
   if (!last) throw new Error(`这次训练里没有 ${exerciseId}`);
-  await db.sets.add({ workoutId, exerciseId, index: last.index + 1, weightKg: last.weightKg, reps: last.reps, done: 0, at: now });
+  await db.sets.add({ id: newId(), workoutId, exerciseId, slot: last.slot, index: last.index + 1, weightKg: last.weightKg, reps: last.reps, done: 0, at: now });
 }
 
 export async function deleteSet(set: SetLog): Promise<void> {
-  await db.sets.delete(requireId(set));
+  await db.sets.delete(set.id);
 }
 
 /**
  * Swaps a lift for another one: the same set rows (so the lift keeps its place) get the new lift and its targets.
  * Only allowed while none of its sets is done.
  */
-export async function replaceExercise(workoutId: number, fromId: string, toId: string, day: PlanDay | undefined, now: number): Promise<void> {
+export async function replaceExercise(workoutId: string, fromId: string, toId: string, day: PlanDay | undefined, now: number): Promise<void> {
   await db.transaction("rw", db.sets, async () => {
     const all = await db.sets.where("workoutId").equals(workoutId).toArray();
     if (all.some((s) => s.exerciseId === toId)) throw new Error(`${exercise(toId).name} 已经在这次训练里了`);
@@ -259,9 +258,9 @@ export async function replaceExercise(workoutId: number, fromId: string, toId: s
     if (sets.length === 0) throw new Error(`这次训练里没有 ${fromId}`);
     if (sets.some((s) => s.done === 1)) throw new Error("这个动作已经做过几组，不能再替换");
     const item: PlanItem = { ...itemFor(toId, day), sets: sets.length };
-    const [target] = prefillSets(item, await exerciseHistory(toId, workoutId, 5), workoutId, now);
+    const [target] = prefillSets(item, await exerciseHistory(toId, workoutId, 5), workoutId, sets[0].slot, now);
     await db.sets.bulkUpdate(
-      sets.map((s) => ({ key: requireId(s), changes: { exerciseId: toId, weightKg: target.weightKg, reps: target.reps, at: now } })),
+      sets.map((s) => ({ key: s.id, changes: { exerciseId: toId, weightKg: target.weightKg, reps: target.reps, at: now } })),
     );
   });
 }
@@ -270,7 +269,7 @@ export async function replaceExercise(workoutId: number, fromId: string, toId: s
  * Marks a workout finished at `now`. A workout started on an earlier day was left open by mistake, so it ends
  * at its last done set instead (its start when no set was done), keeping the duration real.
  */
-export async function finishWorkout(workoutId: number, now: number): Promise<void> {
+export async function finishWorkout(workoutId: string, now: number): Promise<void> {
   await db.transaction("rw", db.workouts, db.sets, async () => {
     const workout = await db.workouts.get(workoutId);
     if (!workout) throw new Error(`找不到训练 ${workoutId}`);
@@ -284,7 +283,7 @@ export async function finishWorkout(workoutId: number, now: number): Promise<voi
 }
 
 /** Deletes a workout and all its sets. */
-export async function deleteWorkout(workoutId: number): Promise<void> {
+export async function deleteWorkout(workoutId: string): Promise<void> {
   await db.transaction("rw", db.workouts, db.sets, async () => {
     await db.sets.where("workoutId").equals(workoutId).delete();
     await db.workouts.delete(workoutId);
@@ -292,7 +291,7 @@ export async function deleteWorkout(workoutId: number): Promise<void> {
 }
 
 /** Everything the summary needs: the workout, its sets and each lift's earlier sessions. */
-export async function loadSummary(workoutId: number): Promise<WorkoutSummary> {
+export async function loadSummary(workoutId: string): Promise<WorkoutSummary> {
   const workout = await db.workouts.get(workoutId);
   if (!workout) throw new Error(`找不到训练 ${workoutId}`);
   const sets = await db.sets.where("workoutId").equals(workoutId).toArray();
@@ -315,19 +314,14 @@ export async function loadSummary(workoutId: number): Promise<WorkoutSummary> {
 
 /** The most recent logged body weight, or null when none has been logged. */
 export async function latestWeightKg(): Promise<number | null> {
-  const log = await db.bodyLogs.orderBy("date").reverse().filter((l) => l.weightKg !== undefined).first();
+  const log = await db.bodyLogs.orderBy("id").reverse().filter((l) => l.weightKg !== undefined).first();
   return log?.weightKg ?? null;
 }
 
 export async function addActivity(a: Omit<Activity, "id">): Promise<void> {
-  await db.activities.add(a);
+  await db.activities.add({ ...a, id: newId() });
 }
 
-export async function deleteActivity(id: number): Promise<void> {
+export async function deleteActivity(id: string): Promise<void> {
   await db.activities.delete(id);
-}
-
-function requireId(s: SetLog): number {
-  if (s.id === undefined) throw new Error("这一组缺少 id");
-  return s.id;
 }

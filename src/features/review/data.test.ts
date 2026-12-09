@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { db, putBodyLog, replaceActivePlan, saveProfile, wipeAll } from "../../db";
+import { db, newId, putBodyLog, replaceActivePlan, saveProfile, wipeAll } from "../../db";
 import { AiNotConfigured } from "../../domain/ai";
 import type { Plan, Profile, Settings } from "../../domain/types";
 import { dailyTargets } from "../nutrition/data";
@@ -21,7 +21,7 @@ const profile: Profile = {
   createdAt: 1,
 };
 
-const plan: Plan = {
+const plan: Omit<Plan, "id"> = {
   name: "上下肢分化",
   templateId: "upper-lower",
   startedAt: 1,
@@ -36,12 +36,12 @@ async function seed() {
   await saveProfile(profile);
   await replaceActivePlan(plan);
   for (const date of ["2026-11-30", "2026-12-01", "2026-12-03"]) {
-    const id = (await db.workouts.add({ date, name: "训练", startedAt: 1, finishedAt: 2 })) as number;
-    await db.sets.add({ workoutId: id, exerciseId: "bench", index: 0, weightKg: 40, reps: 10, done: 1, at: 1 });
+    const id = await db.workouts.add({ id: newId(), date, name: "训练", startedAt: 1, finishedAt: 2 });
+    await db.sets.add({ id: newId(), workoutId: id, exerciseId: "bench", slot: 0, index: 0, weightKg: 40, reps: 10, done: 1, at: 1 });
   }
   // A workout in the next week must not count.
-  await db.workouts.add({ date: "2026-12-07", name: "训练", startedAt: 1, finishedAt: 2 });
-  await db.meals.add({ date: "2026-12-01", at: 1, name: "鸡胸肉饭", kcal: 1800, proteinG: 140, carbG: 200, fatG: 50, source: "manual" });
+  await db.workouts.add({ id: newId(), date: "2026-12-07", name: "训练", startedAt: 1, finishedAt: 2 });
+  await db.meals.add({ id: newId(), date: "2026-12-01", at: 1, name: "鸡胸肉饭", kcal: 1800, proteinG: 140, carbG: 200, fatG: 50, source: "manual" });
   await putBodyLog({ date: "2026-11-26", weightKg: 75 });
   await putBodyLog({ date: "2026-12-05", weightKg: 74.4 });
 }
@@ -57,7 +57,7 @@ describe("ensureReview", () => {
   it("computes and stores the week once, then returns the stored one", async () => {
     await seed();
     const first = await ensureReview(WEEK);
-    expect(first.id).toBeDefined();
+    expect(first.id).toBe(WEEK);
     expect(first.stats).toMatchObject({
       weekStart: WEEK,
       workoutsDone: 3,
@@ -69,10 +69,19 @@ describe("ensureReview", () => {
     });
     expect(first.findings.length).toBeGreaterThan(0);
 
-    await db.workouts.add({ date: "2026-12-04", name: "训练", startedAt: 1, finishedAt: 2 });
+    await db.workouts.add({ id: newId(), date: "2026-12-04", name: "训练", startedAt: 1, finishedAt: 2 });
     const second = await ensureReview(WEEK);
     expect(second).toEqual(first);
     expect(await db.reviews.count()).toBe(1);
+  });
+
+  it("records a review it made itself as a draft, which recomputing turns into a real change", async () => {
+    await seed();
+    await ensureReview(WEEK);
+    expect(await db.changes.get(["reviews", WEEK])).toMatchObject({ deleted: 0, at: 1 });
+    const before = Date.now();
+    await recomputeReview(WEEK);
+    expect((await db.changes.get(["reviews", WEEK]))?.at).toBeGreaterThanOrEqual(before);
   });
 
   it("stores a single review when called twice at once", async () => {
@@ -98,12 +107,12 @@ describe("recomputeReview", () => {
   it("replaces the stats and drops AI advice written about the old numbers", async () => {
     await seed();
     await ensureReview(WEEK);
-    await db.reviews.where("weekStart").equals(WEEK).modify({ aiText: "旧建议" });
+    await db.reviews.update(WEEK, { aiText: "旧建议" });
 
     const same = await recomputeReview(WEEK);
     expect(same.aiText).toBe("旧建议");
 
-    await db.workouts.add({ date: "2026-12-04", name: "训练", startedAt: 1, finishedAt: 2 });
+    await db.workouts.add({ id: newId(), date: "2026-12-04", name: "训练", startedAt: 1, finishedAt: 2 });
     const fresh = await recomputeReview(WEEK);
     expect(fresh.stats.workoutsDone).toBe(4);
     expect(fresh.aiText).toBeUndefined();
@@ -162,8 +171,8 @@ describe("planned workouts in a partial week", () => {
     const wednesday = new Date(2026, 11, 2, 20, 0).getTime();
     await saveProfile({ ...profile, createdAt: wednesday });
     await replaceActivePlan({ ...plan, startedAt: wednesday });
-    const id = (await db.workouts.add({ date: "2026-12-03", name: "训练", startedAt: 1, finishedAt: 2 })) as number;
-    await db.sets.add({ workoutId: id, exerciseId: "bench", index: 0, weightKg: 40, reps: 10, done: 1, at: 1 });
+    const id = await db.workouts.add({ id: newId(), date: "2026-12-03", name: "训练", startedAt: 1, finishedAt: 2 });
+    await db.sets.add({ id: newId(), workoutId: id, exerciseId: "bench", slot: 0, index: 0, weightKg: 40, reps: 10, done: 1, at: 1 });
 
     const review = await ensureReview(WEEK);
     expect(review.stats).toMatchObject({ workoutsDone: 1, workoutsPlanned: 2 });

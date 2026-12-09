@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { db, replaceActivePlan, saveProfile, wipeAll } from "../../db";
+import { db, newId, replaceActivePlan, saveProfile, wipeAll } from "../../db";
 import { buildPlan } from "../../domain/plan";
 import type { Profile } from "../../domain/types";
 import TrainingPage from "./TrainingPage";
@@ -35,7 +35,7 @@ describe("TrainingPage", () => {
     await saveProfile(profile);
     await replaceActivePlan(buildPlan(profile, 0));
     // Left open last Friday, a week before this Tuesday's page.
-    const id = (await db.workouts.add({ date: "2026-12-04", name: "下肢 B", startedAt: new Date(2026, 11, 4, 19).getTime() })) as number;
+    const id = await db.workouts.add({ id: newId(), date: "2026-12-04", name: "下肢 B", startedAt: new Date(2026, 11, 4, 19).getTime() });
 
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 8, 9, 30));

@@ -32,7 +32,7 @@ const profile: Profile = {
   createdAt: 1,
 };
 
-const log = (date: string, weightKg: number): BodyLog => ({ date, weightKg });
+const log = (date: string, weightKg: number): BodyLog => ({ id: date, date, weightKg });
 
 describe("targetsFor", () => {
   it("uses the start weight and leaves kcal alone when nothing is logged", () => {
@@ -109,6 +109,7 @@ const egg = FOODS.find((f) => f.id === "egg") as Food;
 const apple = FOODS.find((f) => f.id === "apple") as Food;
 
 const meal = (over: Partial<Meal>): Meal => ({
+  id: "m",
   date: "2026-12-08",
   at: 0,
   name: "x",

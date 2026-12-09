@@ -108,7 +108,7 @@ function schedule(template: Template, weekdays: Weekday[], sportDays: Set<Weekda
   return best.days;
 }
 
-export function buildPlan(profile: Profile, now: number): Plan {
+export function buildPlan(profile: Profile, now: number): Omit<Plan, "id"> {
   const weekdays = [...profile.trainDays].sort((a, b) => mondayFirst(a) - mondayFirst(b));
   if (new Set(weekdays).size !== weekdays.length) throw new Error(`Duplicate training days: ${profile.trainDays.join(",")}`);
   const template = TEMPLATES[weekdays.length];

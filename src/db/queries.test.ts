@@ -29,7 +29,7 @@ const profile: Profile = {
   createdAt: 1,
 };
 
-const plan: Plan = {
+const plan: Omit<Plan, "id"> = {
   name: "上下肢分化",
   templateId: "upper-lower",
   startedAt: 1,
@@ -41,26 +41,28 @@ async function seed() {
   await saveProfile(profile);
   await getSettings();
   await replaceActivePlan(plan);
-  const workoutId = (await db.workouts.add({ date: "2026-12-07", name: "上肢", startedAt: 10, finishedAt: 20 })) as number;
+  const workoutId = await db.workouts.add({ id: "w1", date: "2026-12-07", name: "上肢", startedAt: 10, finishedAt: 20 });
   await db.sets.bulkAdd([
-    { workoutId, exerciseId: "bench", index: 0, weightKg: 40, reps: 8, done: 1, at: 11 },
-    { workoutId, exerciseId: "bench", index: 1, weightKg: 40, reps: 7, done: 0, at: 12 },
+    { id: "s1", workoutId, exerciseId: "bench", slot: 0, index: 0, weightKg: 40, reps: 8, done: 1, at: 11 },
+    { id: "s2", workoutId, exerciseId: "bench", slot: 0, index: 1, weightKg: 40, reps: 7, done: 0, at: 12 },
   ]);
-  await db.activities.add({ date: "2026-12-06", kind: "basketball", minutes: 60, intensity: "hard", kcal: 600 });
-  await db.meals.add({ date: "2026-12-07", at: 5, name: "米饭", kcal: 230, proteinG: 4, carbG: 50, fatG: 0.5, source: "table" });
-  await db.bodyLogs.add({ date: "2026-12-07", weightKg: 75.2, waistCm: 84 });
+  await db.activities.add({ id: "a1", date: "2026-12-06", kind: "basketball", minutes: 60, intensity: "hard", kcal: 600 });
+  await db.meals.add({ id: "m1", date: "2026-12-07", at: 5, name: "米饭", kcal: 230, proteinG: 4, carbG: 50, fatG: 0.5, source: "table" });
+  await db.bodyLogs.add({ id: "2026-12-07", date: "2026-12-07", weightKg: 75.2, waistCm: 84 });
   await db.photos.add({
+    id: "2026-12-07-front",
     date: "2026-12-07",
     view: "front",
     blob: new Blob([new Uint8Array([0, 1, 2, 250, 255])], { type: "image/jpeg" }),
   });
   await db.reviews.add({
+    id: "2026-11-30",
     weekStart: "2026-11-30",
     stats: { weekStart: "2026-11-30", workoutsDone: 3, workoutsPlanned: 4, volumeKg: 5000, sportMinutes: 60, daysWithMeals: 0 },
     findings: [{ level: "good", title: "完成得不错", detail: "继续" }],
     createdAt: 3,
   });
-  await db.formChecks.add({ date: "2026-12-07", at: 9, exerciseId: "squat", reps: 5, findings: [] });
+  await db.formChecks.add({ id: "f1", date: "2026-12-07", at: 9, exerciseId: "squat", reps: 5, findings: [] });
 }
 
 async function snapshot() {
@@ -100,7 +102,7 @@ describe("exportAll / importAll", () => {
   it("import replaces existing data instead of merging", async () => {
     await seed();
     const file = await exportAll();
-    await db.meals.add({ date: "2026-12-08", at: 6, name: "多出来的", kcal: 1, proteinG: 0, carbG: 0, fatG: 0, source: "manual" });
+    await db.meals.add({ id: "m2", date: "2026-12-08", at: 6, name: "多出来的", kcal: 1, proteinG: 0, carbG: 0, fatG: 0, source: "manual" });
     await importAll(file);
     expect(await db.meals.count()).toBe(1);
   });
@@ -135,7 +137,7 @@ describe("exportAll / importAll", () => {
     await seed();
     const { raw, tables } = await exported();
     delete tables.profile[0].trainDays;
-    await db.meals.add({ date: "2026-12-08", at: 6, name: "导入失败也要留着", kcal: 1, proteinG: 0, carbG: 0, fatG: 0, source: "manual" });
+    await db.meals.add({ id: "m2", date: "2026-12-08", at: 6, name: "导入失败也要留着", kcal: 1, proteinG: 0, carbG: 0, fatG: 0, source: "manual" });
     await expect(importAll(new Blob([JSON.stringify(raw)]))).rejects.toThrow("资料的 trainDays 不对");
     expect(await db.meals.count()).toBe(2);
 
@@ -147,8 +149,8 @@ describe("exportAll / importAll", () => {
   it("rejects sets whose workout is not in the file", async () => {
     await seed();
     const { raw, tables } = await exported();
-    tables.sets[0].workoutId = 999;
-    await expect(importAll(new Blob([JSON.stringify(raw)]))).rejects.toThrow("workoutId 999");
+    tables.sets[0].workoutId = "w999";
+    await expect(importAll(new Blob([JSON.stringify(raw)]))).rejects.toThrow("workoutId w999");
   });
 });
 
@@ -167,11 +169,20 @@ describe("plans and settings", () => {
     expect(await db.settings.count()).toBe(1);
   });
 
-  it("putBodyLog overwrites the same day", async () => {
+  it("returns the newest of several active plans (two devices that each switched plans)", async () => {
+    await db.plans.bulkAdd([
+      { ...plan, id: "p1", startedAt: 5 },
+      { ...plan, id: "p2", startedAt: 9 },
+      { ...plan, id: "p3", startedAt: 7 },
+    ]);
+    expect((await activePlan())?.id).toBe("p2");
+  });
+
+  it("putBodyLog overwrites the same day, keyed by the date", async () => {
     await putBodyLog({ date: "2026-12-07", weightKg: 75 });
     await putBodyLog({ date: "2026-12-07", weightKg: 74.6 });
     const logs = await db.bodyLogs.toArray();
     expect(logs).toHaveLength(1);
-    expect(logs[0].weightKg).toBe(74.6);
+    expect(logs[0]).toEqual({ id: "2026-12-07", date: "2026-12-07", weightKg: 74.6 });
   });
 });

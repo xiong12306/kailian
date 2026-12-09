@@ -9,7 +9,7 @@ export default function HistoryPage() {
   const toast = useToast();
   const { data, error } = useLive(async () => {
     const [workouts, sets] = await Promise.all([db.workouts.toArray(), db.sets.toArray()]);
-    const byWorkout = new Map<number, SetLog[]>();
+    const byWorkout = new Map<string, SetLog[]>();
     for (const s of sets) {
       const list = byWorkout.get(s.workoutId);
       if (list) list.push(s);
@@ -18,7 +18,7 @@ export default function HistoryPage() {
     workouts.sort((a, b) => b.startedAt - a.startedAt);
     return { workouts, byWorkout };
   }, []);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
 
@@ -32,7 +32,7 @@ export default function HistoryPage() {
   if (!data) return null;
 
   const open = data.workouts.find((w) => w.id === openId);
-  const openSets = open ? (data.byWorkout.get(open.id as number) ?? []) : [];
+  const openSets = open ? (data.byWorkout.get(open.id) ?? []) : [];
   const close = () => {
     setOpenId(null);
     setConfirming(false);
@@ -41,7 +41,7 @@ export default function HistoryPage() {
   const remove = async (w: Workout) => {
     setActionError(null);
     try {
-      await deleteWorkout(w.id as number);
+      await deleteWorkout(w.id);
       close();
       toast("已删除这次训练");
     } catch (e) {
@@ -61,7 +61,7 @@ export default function HistoryPage() {
       ) : (
         <List>
           {data.workouts.map((w) => {
-            const sets = data.byWorkout.get(w.id as number) ?? [];
+            const sets = data.byWorkout.get(w.id) ?? [];
             const done = sets.filter((s) => s.done === 1);
             const volume = Math.round(done.reduce((sum, s) => sum + s.weightKg * s.reps, 0));
             const minutes = w.finishedAt !== undefined ? Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60000)) : undefined;
@@ -73,7 +73,7 @@ export default function HistoryPage() {
                 detail={`${done.length} 组 · ${volume.toLocaleString("zh-CN")}kg`}
                 onClick={() => {
                   setActionError(null);
-                  setOpenId(w.id as number);
+                  setOpenId(w.id);
                 }}
               />
             );

@@ -20,6 +20,7 @@ import ProfilePage from "../features/settings/ProfilePage";
 import BodyPage from "../features/body/BodyPage";
 import ReviewPage from "../features/review/ReviewPage";
 import FormPage from "../features/form/FormPage";
+import AccountPage from "../features/account/AccountPage";
 
 /** Applies the theme from settings and makes sure the settings row exists. */
 function useThemeAndSettings(): unknown {
@@ -39,13 +40,16 @@ function useThemeAndSettings(): unknown {
   return error;
 }
 
-/** Sends everyone without a profile to /welcome, and everyone with one away from it. */
+/**
+ * Sends everyone without a profile to /welcome, and everyone with one away from it. /account stays open without a
+ * profile: signing in is how an existing account's profile gets onto a new device.
+ */
 function ProfileGate({ children }: { children: ReactNode }) {
   const profile = useProfile();
   const { pathname } = useLocation();
   if (profile === undefined) return null;
   const onWelcome = pathname === "/welcome";
-  if (profile === null && !onWelcome) return <Navigate to="/welcome" replace />;
+  if (profile === null && !onWelcome && pathname !== "/account") return <Navigate to="/welcome" replace />;
   if (profile !== null && onWelcome) return <Navigate to="/" replace />;
   return children;
 }
@@ -56,6 +60,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/training/workout/:id" element={<WorkoutPage />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route element={<TabLayout />}>
           <Route path="/" element={<TodayPage />} />
           <Route path="/training" element={<TrainingPage />} />

@@ -1,4 +1,5 @@
-import { Dexie, type EntityTable } from "dexie";
+import { Dexie, type EntityTable, type Table } from "dexie";
+import type { SyncedTable } from "../../server/protocol";
 import type {
   Activity,
   BodyLog,
@@ -12,37 +13,50 @@ import type {
   Settings,
   Workout,
 } from "../domain/types";
+import { trackMiddleware } from "./track";
+
+/** A synced row written on this device and not yet pushed. `key` is the row's primary key as a string. */
+export interface LocalChange { table: SyncedTable; key: string; deleted: 0 | 1; at: number }
+/** Device-local bookkeeping such as the sync session and cursor. */
+export interface Meta { key: string; value: unknown }
 
 /** The local database. Every table of the app lives here. */
-export const db = new Dexie("kailian") as Dexie & {
+// String-keyed tables are typed as plain Tables so that inserts must carry their id (EntityTable would make it optional).
+export const db = new Dexie("kailian2") as Dexie & {
   profile: EntityTable<Profile, "id">;
   settings: EntityTable<Settings, "id">;
-  plans: EntityTable<Plan, "id">;
-  workouts: EntityTable<Workout, "id">;
-  sets: EntityTable<SetLog, "id">;
-  activities: EntityTable<Activity, "id">;
-  meals: EntityTable<Meal, "id">;
-  bodyLogs: EntityTable<BodyLog, "id">;
-  photos: EntityTable<Photo, "id">;
-  reviews: EntityTable<Review, "id">;
-  formChecks: EntityTable<FormCheck, "id">;
+  plans: Table<Plan, string>;
+  workouts: Table<Workout, string>;
+  sets: Table<SetLog, string>;
+  activities: Table<Activity, string>;
+  meals: Table<Meal, string>;
+  bodyLogs: Table<BodyLog, string>;
+  photos: Table<Photo, string>;
+  reviews: Table<Review, string>;
+  formChecks: Table<FormCheck, string>;
+  changes: Table<LocalChange, [string, string]>;
+  meta: EntityTable<Meta, "key">;
 };
 
 db.version(1).stores({
   profile: "id",
   settings: "id",
-  plans: "++id, active",
-  workouts: "++id, date",
-  sets: "++id, workoutId, exerciseId, [exerciseId+at]",
-  activities: "++id, date",
-  meals: "++id, date",
-  bodyLogs: "++id, &date",
-  photos: "++id, date",
-  reviews: "++id, &weekStart",
-  formChecks: "++id, date, exerciseId",
+  plans: "id, active",
+  workouts: "id, date",
+  sets: "id, workoutId, exerciseId, [exerciseId+at]",
+  activities: "id, date",
+  meals: "id, date",
+  bodyLogs: "id",
+  photos: "id, date",
+  reviews: "id",
+  formChecks: "id, date, exerciseId",
+  changes: "[table+key], at",
+  meta: "key",
 });
 
-/** Table names in export order. */
+db.use(trackMiddleware);
+
+/** Data table names in export order; `changes` and `meta` are bookkeeping and not exported. */
 export const TABLE_NAMES = [
   "profile",
   "settings",

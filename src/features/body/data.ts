@@ -20,7 +20,7 @@ export async function logWeight(day: Day, weightKg: number, waistCm?: number): P
   checkPositive("体重", weightKg);
   if (waistCm !== undefined) checkPositive("腰围", waistCm);
   await db.transaction("rw", db.bodyLogs, async () => {
-    const existing = await db.bodyLogs.where("date").equals(day).first();
+    const existing = await db.bodyLogs.get(day);
     const waist = waistCm ?? existing?.waistCm;
     await putBodyLog({
       date: day,
@@ -36,7 +36,7 @@ export async function logWeight(day: Day, weightKg: number, waistCm?: number): P
  * so a few days without weighing do not blank the number. Undefined when nothing was ever logged.
  */
 export async function latestAverage(day: Day): Promise<number | undefined> {
-  const logs = await db.bodyLogs.where("date").belowOrEqual(day).toArray();
+  const logs = await db.bodyLogs.where("id").belowOrEqual(day).toArray();
   return latestAverageOf(logs, day);
 }
 
@@ -71,13 +71,12 @@ export function waistSeries(logs: BodyLog[], range: Range, day: Day): ChartPoint
 
 /** Stores a photo; a photo of the same view on the same day is replaced. */
 export async function savePhoto(day: Day, view: PhotoView, blob: Blob): Promise<void> {
-  await db.transaction("rw", db.photos, async () => {
-    await db.photos.where("date").equals(day).and((p) => p.view === view).delete();
-    await db.photos.add({ date: day, view, blob });
-  });
+  // The server stores a photo with its type and refuses one without; let it fail here, not stuck in sync.
+  if (blob.type === "") throw new Error("照片格式认不出来");
+  await db.photos.put({ id: `${day}-${view}`, date: day, view, blob });
 }
 
-export async function deletePhoto(id: number): Promise<void> {
+export async function deletePhoto(id: string): Promise<void> {
   await db.photos.delete(id);
 }
 

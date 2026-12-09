@@ -67,18 +67,18 @@ export interface Exercise {
 export interface PlanItem { exerciseId: string; sets: number; repMin: number; repMax: number; restSec: number }
 export interface PlanDay { id: string; name: string; weekday: Weekday; items: PlanItem[] }
 /** A training plan. Exactly one has active = 1. */
-export interface Plan { id?: number; name: string; templateId: string; startedAt: number; days: PlanDay[]; active: 0 | 1 }
+export interface Plan { id: string; name: string; templateId: string; startedAt: number; days: PlanDay[]; active: 0 | 1 }
 
 /** One gym session. */
-export interface Workout { id?: number; date: Day; planDayId?: string; name: string; startedAt: number; finishedAt?: number; note?: string }
-/** One set of one lift in a session. */
-export interface SetLog { id?: number; workoutId: number; exerciseId: string; index: number; weightKg: number; reps: number; done: 0 | 1; at: number }
+export interface Workout { id: string; date: Day; planDayId?: string; name: string; startedAt: number; finishedAt?: number; note?: string }
+/** One set of one lift in a session. `slot` is the lift's position in the session, shared by its sets (ids are random, so they carry no order). */
+export interface SetLog { id: string; workoutId: string; exerciseId: string; slot: number; index: number; weightKg: number; reps: number; done: 0 | 1; at: number }
 
 /** Sport outside the gym. */
-export interface Activity { id?: number; date: Day; kind: SportKind; minutes: number; intensity: Intensity; kcal: number; note?: string }
+export interface Activity { id: string; date: Day; kind: SportKind; minutes: number; intensity: Intensity; kcal: number; note?: string }
 
 export interface Meal {
-  id?: number; date: Day; at: number; name: string;
+  id: string; date: Day; at: number; name: string;
   kcal: number; proteinG: number; carbG: number; fatG: number;
   source: "table" | "manual" | "photo";
 }
@@ -86,8 +86,10 @@ export interface Meal {
 export interface Food { id: string; name: string; serving: string; kcal: number; proteinG: number; carbG: number; fatG: number }
 export interface Targets { kcal: number; proteinG: number; carbG: number; fatG: number }
 
-export interface BodyLog { id?: number; date: Day; weightKg?: number; waistCm?: number; note?: string }
-export interface Photo { id?: number; date: Day; view: "front" | "side" | "back"; blob: Blob }
+/** id is the date: one log per day, the same id on every device. */
+export interface BodyLog { id: Day; date: Day; weightKg?: number; waistCm?: number; note?: string }
+/** id is `${date}-${view}`: one photo per day and view, the same id on every device. */
+export interface Photo { id: string; date: Day; view: "front" | "side" | "back"; blob: Blob }
 
 /** One finding of a weekly review or a form check: what was seen, and what to do about it. */
 export interface Finding { level: "good" | "note" | "warn"; title: string; detail: string }
@@ -103,6 +105,7 @@ export interface WeekStats {
   /** 7-day average weight at week end and its change from the week before; undefined without data. */
   avgWeightKg?: number; weightChangeKg?: number;
 }
-export interface Review { id?: number; weekStart: Day; stats: WeekStats; findings: Finding[]; aiText?: string; createdAt: number }
+/** id is weekStart: one review per week, the same id on every device. */
+export interface Review { id: Day; weekStart: Day; stats: WeekStats; findings: Finding[]; aiText?: string; createdAt: number }
 
-export interface FormCheck { id?: number; date: Day; at: number; exerciseId: string; reps: number; findings: Finding[] }
+export interface FormCheck { id: string; date: Day; at: number; exerciseId: string; reps: number; findings: Finding[] }

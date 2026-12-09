@@ -15,7 +15,7 @@ describe("logWeight", () => {
     await logWeight("2026-12-07", 74.6);
     const logs = await db.bodyLogs.toArray();
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({ date: "2026-12-07", weightKg: 74.6 });
+    expect(logs[0]).toMatchObject({ id: "2026-12-07", date: "2026-12-07", weightKg: 74.6 });
   });
 
   it("keeps the day's waist when only the weight is logged again, and replaces it when given", async () => {
@@ -62,11 +62,11 @@ describe("latestAverage", () => {
 
 describe("series", () => {
   const logs: BodyLog[] = [
-    { date: "2026-10-01", weightKg: 80 },
-    { date: "2026-11-30", weightKg: 76, waistCm: 85 },
-    { date: "2026-12-05", note: "no weight" },
-    { date: "2026-12-06", weightKg: 75 },
-    { date: "2026-12-07", weightKg: 74, waistCm: 84 },
+    { id: "2026-10-01", date: "2026-10-01", weightKg: 80 },
+    { id: "2026-11-30", date: "2026-11-30", weightKg: 76, waistCm: 85 },
+    { id: "2026-12-05", date: "2026-12-05", note: "no weight" },
+    { id: "2026-12-06", date: "2026-12-06", weightKg: 75 },
+    { id: "2026-12-07", date: "2026-12-07", weightKg: 74, waistCm: 84 },
   ];
 
   it("limits points to the range but averages over the full history", () => {
@@ -77,7 +77,7 @@ describe("series", () => {
   });
 
   it("starts the average line with days from before the range", () => {
-    const early: BodyLog[] = [{ date: "2026-11-07", weightKg: 78 }, { date: "2026-11-10", weightKg: 76 }];
+    const early: BodyLog[] = [{ id: "2026-11-07", date: "2026-11-07", weightKg: 78 }, { id: "2026-11-10", date: "2026-11-10", weightKg: 76 }];
     const { points, trend } = weightSeries(early, 30, "2026-12-07");
     expect(points).toEqual([{ x: "2026-11-10", y: 76 }]);
     expect(trend).toEqual([{ x: "2026-11-10", y: 77 }]);
@@ -100,13 +100,18 @@ describe("photos", () => {
     await savePhoto("2026-12-07", "side", blob(3));
     await savePhoto("2026-12-07", "front", blob(4));
     const photos = await db.photos.toArray();
-    expect(photos).toHaveLength(3);
+    expect(photos.map((p) => p.id).sort()).toEqual(["2026-12-01-front", "2026-12-07-front", "2026-12-07-side"]);
     const groups = groupPhotos(photos);
     expect(groups.map((g) => g.date)).toEqual(["2026-12-07", "2026-12-01"]);
     const front = groups[0].views.front;
     expect(front).toBeDefined();
     expect(Array.from(new Uint8Array(await (front as { blob: Blob }).blob.arrayBuffer()))).toEqual([4]);
     expect(groups[0].views.back).toBeUndefined();
+  });
+
+  it("refuses a photo whose type is unknown, since it could not be synced", async () => {
+    await expect(savePhoto("2026-12-07", "front", new Blob([new Uint8Array([1])]))).rejects.toThrow("照片格式认不出来");
+    expect(await db.photos.count()).toBe(0);
   });
 
   it("fits the longest edge into 1280 without scaling up", () => {

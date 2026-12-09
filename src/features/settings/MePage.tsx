@@ -1,6 +1,7 @@
 import { useActivePlan, useProfile } from "../../db";
 import { fromDay, today, toDay, weekStart } from "../../domain/dates";
 import { PHASE_NAMES } from "../../domain/plan";
+import { useSession } from "../../sync/session";
 import { List, Page, Row, Stat } from "../../ui";
 
 /** Calendar weeks since the profile was created, counting the first week as 1. */
@@ -13,7 +14,8 @@ function weeksSince(createdAt: number): number {
 export default function MePage() {
   const profile = useProfile();
   const plan = useActivePlan();
-  if (!profile || plan === undefined) return null;
+  const session = useSession();
+  if (!profile || plan === undefined || session === undefined) return null;
 
   return (
     <Page title={profile.name}>
@@ -27,6 +29,7 @@ export default function MePage() {
         <Row title="动作检查" to="/me/form" />
         <Row title="我的计划" detail={plan?.name} to="/me/plan" />
         <Row title="编辑资料" to="/me/profile" />
+        <Row title="账号" detail={session ? session.username : "未登录"} to="/account" />
         <Row title="设置" to="/me/settings" />
       </List>
     </Page>

@@ -18,7 +18,7 @@ const RANGES: { value: Range; label: string }[] = [
 
 export default function BodyPage() {
   const profile = useProfile();
-  const logs = useLiveQuery(() => db.bodyLogs.orderBy("date").toArray());
+  const logs = useLiveQuery(() => db.bodyLogs.orderBy("id").toArray());
   const [logging, setLogging] = useState(false);
   const day = useToday();
   if (!profile || logs === undefined) return null;
